@@ -1,0 +1,120 @@
+# CLAUDE.md: Training Log app
+
+Read `BRIEF.md` for the full product brief. This file records the decisions agreed with the owner (Adam) on top of it. Ask before deviating from anything here or marked **Decided** in the brief.
+
+## Product framing
+- The core job is **logging and tracking**: turning messy notes-app training logs into a structured app. It is not about performance scores.
+- The differentiator is **personalisation**:
+  - the owner's own shorthand (`32kg 10 9 7`, `up weight`) works everywhere;
+  - progression rules are configurable per exercise;
+  - the owner's notes-to-self ("up weight", "up to 4 sets") drive suggestions.
+- **No "total kg lifted" headline stat** (owner: meaningless). Home stats should reflect tracking, e.g. "lifts moved up vs last time", sessions done vs planned, run distance. Weekly *hard sets per muscle* stays in analytics.
+- Prefer stats that come from the user's own log over generic fitness metrics. Making home stats user-selectable is a candidate personalisation feature.
+
+## Stack (agreed)
+| Layer | Choice |
+|---|---|
+| App | Next.js (App Router) + TypeScript, pnpm |
+| DB / auth | Supabase: Postgres, Auth, Row Level Security. **One hosted project** (London region) is used for everything. Migrations are tested first against a throwaway local Supabase (Docker) in the dev container. |
+| Auth v1 | **Email 6-digit OTP code only**, which works inside an installed iOS PWA where magic links don't. Google sign-in later. Keep auth minimal: the focus is the prototype and core logging. |
+| Data access | supabase-js with generated DB types, called from the client (RLS enforces access) + **TanStack Query** for optimistic updates and, later, offline drafts |
+| Validation | Zod (forms + progression rule params) |
+| Styling | Tailwind v4, design tokens as CSS variables |
+| Tests | Vitest (engine, parser), pgTAP (RLS), Playwright smoke (log flow) |
+| Hosting | **Netlify** |
+
+## Conventions
+- Store weight in **kg** and distance in **metres**; convert only for display (user setting).
+- Workouts use a `performed_on` **date** (logged after the session), not a timestamp.
+- Dumbbell loads are **per hand** (`load_type = per_dumbbell`).
+- Every user table has RLS ("owner only"). Seeded global rows (`owner_id is null`) are readable by any signed-in user.
+- Plan definitions are kept separate from user logs, so plans can be shared as templates later.
+- The progression engine and notes parser are **pure TypeScript** (`src/engine/`, `src/parser/`), with no I/O, and are unit-tested.
+
+## Schema (summary)
+- `profiles`: id = auth user, display_name, weight_unit, distance_unit, plan_tier (default `free`), entitlements json.
+- `muscle_groups` (fixed list incl. chest_upper, lats, biceps, triceps, abs).
+- `exercises`:
+  - owner_id (null = seeded), name, equipment, `load_type` (barbell_total | per_dumbbell | machine_stack | bodyweight | bodyweight_plus), `measure` (weight_reps | reps | time), default_increment_kg, archived_at.
+  - Linked tables: `exercise_muscles` (role primary|secondary) and `exercise_aliases` (seeded from the brief's alias list).
+- `progression_rules`: owner_id, name, rule_type (double | linear | rpe | percent_tm | add_set), params json, stall json (optional deload modifier).
+- `user_exercise_settings`: per-user default rule, rep range and increment override per exercise.
+- Rule resolution order: plan_day_exercise rule → user_exercise_settings → double progression default.
+- Plans:
+  - `plans` (kind split|block, domain gym|run|mixed, notes, length_weeks, visibility, copied_from_plan_id)
+  - `plan_weeks` (phase, is_deload)
+  - `plan_days` (week_number null = repeats)
+  - `plan_day_exercises` (target_sets, rep_min, rep_max, target_rpe, progression_rule_id)
+  - `plan_day_runs`
+  - `plan_enrollments` (plan on the user's calendar: start/end, schedule_mode rotation|weekday)
+- Logs:
+  - `workouts`:
+    - performed_on, enrollment_id, plan_day_id, split_label, split_session_number, notes, source (manual|shorthand|import);
+    - `client_id` is unique, so a retried save can't create a duplicate.
+  - `workout_exercises`:
+    - position, notes, skipped, raw_text;
+    - `next_session_intent[]` (up_weight | up_reps | add_set), intent_note;
+    - `suggestion_snapshot` json: what the engine suggested and why; overrides are derived by comparing it with what was logged.
+  - `sets`: set_index, load_kg (0 = empty sled, null = bodyweight), reps, duration_s, rpe, rir, set_type (working|drop|warmup), note.
+  - `runs`:
+    - performed_on, distance_m, duration_s, generated pace_s_per_km, run_type, rpe, avg/max HR, splits json, notes;
+    - Strava-ready fields: source, external_id (unique per user+source), polyline (nullable);
+    - plan_day_run_id.
+- Deferred, as additive tables later: import_batches (step 8), PR cache (step 7), other activities and nutrition (v2).
+
+## Progression engine
+- `suggest(rule, history, prescription) → { load, reps, sets, kind, levelUp, why }`.
+- `why` is a plain-English reason, e.g. "You hit 12/12/12 last time → +4 kg, back to 8".
+- **Manual intent flags beat the rule.**
+- Double progression default:
+  - sessions at the top of the range required before adding weight = **1** (configurable);
+  - reps climb in steps of 2 (8 → 10 → 12).
+- Mixed loads last session (e.g. 32 kg ×12 then 36 kg 2×12) → suggest all sets at the top load.
+- The suggestion source is the **last time this exercise was done on the same split day**. Other recent sessions of that exercise are shown for reference. (Prototype choice: confirm with the owner.)
+
+## Look & feel (agreed via prototype)
+- Prototype canvas (private to the owner): https://claude.ai/artifact/BbUpU1tuaEMWWQ74YUrJhg. Its "Phone prototype" artboard is the reference.
+- **Light, white background with blues** (replaces the brief's lime/coral):
+  - surfaces `#FFFFFF`, soft fill `#EEF3FC`, lines `#DCE5F3`, text `#0A1B3D`, muted `#55678A`;
+  - **cobalt `#1F5BFF`** = primary, gym and level-ups;
+  - **sky `#38BDF8`** = runs, PRs and secondary data.
+- Dark mode = navy (`#06102A` background), same blues.
+- **Layout language = style "C"**:
+  - Space Grotesk with tabular numerals;
+  - large rounded cards (24–28 px) with a soft blue glow;
+  - concentric rings on home (outer = gym, inner = runs);
+  - three split tiles, with the next one filled cobalt;
+  - level-ups as pills;
+  - floating pill tab bar (Week · Log · Plans · Progress).
+- Accent colours must stay tokens. The prototype exposes cobalt, navy, ocean and indigo as options.
+
+## Build plan (steps 1–3)
+1. **Setup, auth, schema:**
+   - Next.js/TS/Tailwind/Vitest scaffold, tokens, theme, tab shell;
+   - SQL migrations + RLS + profile-creation trigger + generated types;
+   - pgTAP cross-user isolation tests;
+   - email OTP sign-in, protected routes;
+   - Netlify config.
+   - Owner: creates the Supabase project and Netlify site.
+2. **Exercise library + logging after the session:**
+   - seed exercises, muscles, increments, load types and aliases, plus a screen to create custom exercises;
+   - seed the owner's Lower/Upper/Full split as plan data;
+   - log screen:
+     - pick a split day; inputs open the numeric keypad;
+     - last session shown inline, suggestion as placeholder text;
+     - intent tags; add/remove/swap an exercise or set;
+     - optimistic save, local draft autosave;
+   - stretch: line-level shorthand parser with tests per brief pattern.
+3. **Progression engine:**
+   - pure rule functions (double, linear, RPE, %TM, add-set, stall/deload) + intent override, with Vitest tests built from the sample notes;
+   - wired into the log screen (placeholders, why, level-up chips, suggestion snapshot).
+
+## Open questions (product)
+- Per-lift rep ranges and increments (prototype assumed 8–12 Lower/Upper, 6–8 Full compounds; DB +2/hand, cables ~4 kg, barbell 2.5 kg, deadlift linear +10 kg).
+- App name.
+- Football / "other activity" in v1 or v2.
+- Suggestion source when an exercise appears on several split days (see the engine section).
+
+## Workflow
+- Develop on branch `claude/lucid-euler-k111to`. Don't open PRs unless asked.
+- Keep prototype or scratch work out of the repo unless asked.
