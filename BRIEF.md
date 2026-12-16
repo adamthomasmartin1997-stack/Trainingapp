@@ -127,7 +127,20 @@ The owner's history is in notes apps as unstructured text. A real sample is in *
 
 ## 5b. Look & feel (Decided)
 - **Style:** clean and minimal at the base, with light gamified touches on top. It should feel calm and fast to log, then rewarding when you progress. Not cartoonish.
-- **Palette:** neutral base (off-white light mode / near-black dark mode, greys for structure) with **one energetic accent** used sparingly for progress, PRs and calls to action. Suggested accent: a vivid lime/chartreuse, with a warm coral as a secondary "celebration" colour for PRs. Define these as design tokens so they're easy to change.
+- **Palette (Decided):** white background, black text, and **red as the one accent**. Red is for progress, PRs, "level up" chips, calls to action and secondary text that needs to stand out. Greys are for structure only. This matches the Gym tile on the owner's Life Dashboard. Define these as design tokens so they're easy to change:
+
+  | Token | Light (default) | Dark |
+  |---|---|---|
+  | `--bg` | `#FFFFFF` | `#0E0F11` |
+  | `--surface` (cards) | `#FFFFFF` with `#E2E0DA` border | `#17191C` |
+  | `--surface-2` (inactive blocks) | `#F0F1F3` | `#22252A` |
+  | `--ink` (text) | `#121519` | `#F2F2F2` |
+  | `--ink-2` (secondary text) | `#5B6470` | `#A3AAB3` |
+  | `--line` / empty bars | `#E6E7EA` | `#2C3036` |
+  | `--accent` (red) | `#D92D20` | `#FF5A4E` |
+  | `--accent-ink` (text on red) | `#FFFFFF` | `#121519` |
+
+  No second accent colour. PR moments use a solid red badge with white text rather than a separate celebration colour.
 - **Typography:** one clean sans (e.g. Inter / Geist), with tabular numerals for all weights, reps and paces. Numbers are the hero, so make them large and confident.
 - **Gamified elements (light-touch):**
   - Weekly streak / consistency ring (sessions done vs planned this week).
@@ -144,7 +157,7 @@ The owner's history is in notes apps as unstructured text. A real sample is in *
 - Data safety: no lost entries. Autosave log drafts locally until saved to the server.
 - Row Level Security on every user table.
 - Export: users can export all their data as CSV/JSON. Also useful for selling later (GDPR).
-- Accessible, dark mode by default (gym lighting), light mode available.
+- Accessible. Light mode (white) by default to match the Life Dashboard; dark mode available for gym lighting.
 
 ## 7. Suggested build order
 1. Project setup, auth, schema (users, exercises, workouts, sets, runs, plans, plan_days, blocks, progression_rules).
