@@ -88,7 +88,7 @@ Read `BRIEF.md` for the full product brief. This file records the decisions agre
   - corners 8–10 px; small square chips; a diagonal orange/navy stripe as the brand mark.
 - Tab bar: Today · History · Food · Plans · Progress.
 - History shows only an arrow per lift that went up vs the last time it was done (green = heavier, orange = more reps at the same weight), not the intent notes.
-- Food: the goal (lean gain / maintain / cut) is set once in a goal sheet and stays until changed. Targets come from the profile: Mifflin-St Jeor maintenance × activity, ± goal offset, ±150 kcal on training vs rest days, protein 2 g/kg (2.2 on a cut), fibre 30 g. They update when a new bodyweight is logged.
+- Food: the goal (lean gain / maintain / cut) is set once in a goal sheet and stays until changed. Targets come from the profile: Mifflin-St Jeor maintenance × activity, ± goal offset, ±150 kcal on training vs rest days, protein 2 g/kg (2.2 on a cut), fibre 30 g. They update when a new bodyweight is logged. Or the user picks "I know my calories" and enters a daily number, used as-is (still ±150 on training vs rest days); bodyweight then only sets protein.
 - Colours must stay tokens: the prototype tried cobalt, volt, forest, claret and red alternatives.
 
 ## Build plan (steps 1–3)

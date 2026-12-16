@@ -570,6 +570,19 @@ a{color:#C2410C}a:hover{color:#0A1B3D}
         <span style="font-size: 16px; font-weight: 700">{{ g.label }}</span><span style="font-size: 12px; opacity: .8">{{ g.why }}</span>
       </button>
     </sc-for>
+    <div class="lb" style="margin-top: 4px">Calories</div>
+    <div style="display: flex; gap: 6px">
+      <button class="pill {{ food.sheet.calcCls }}" onClick="{{ food.sheet.useCalc }}" style="flex: 1">Work it out for me</button>
+      <button class="pill {{ food.sheet.ownCls }}" onClick="{{ food.sheet.useOwn }}" style="flex: 1">I know my calories</button>
+    </div>
+    <sc-if value="{{ food.sheet.own }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; gap: 10px; align-items: center">
+        <label style="display: flex; flex-direction: column; gap: 4px; flex: 1"><span class="lb">Daily calories</span><input class="numin" style="height: 50px; font-size: 28px" type="text" inputmode="numeric" aria-label="Your daily calories" value="{{ food.sheet.ownKcal }}" onChange="{{ food.sheet.onOwnKcal }}"></label>
+        <label style="display: flex; flex-direction: column; gap: 4px; width: 100px"><span class="lb">Weight kg</span><input class="numin" style="height: 50px; font-size: 28px" type="text" inputmode="decimal" aria-label="Bodyweight in kg" value="{{ food.sheet.kg }}" onChange="{{ food.sheet.onKg }}"></label>
+      </div>
+      <div style="font-size: 12px; color: var(--muted)">Your number is used as your daily target, +150 on training days and −150 on rest days. Weight sets your protein.</div>
+    </sc-if>
+    <sc-if value="{{ food.sheet.calc }}" hint-placeholder-val="{{ true }}">
     <div class="lb" style="margin-top: 4px">About you</div>
     <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
       <label style="display: flex; flex-direction: column; gap: 4px"><span class="lb">Weight kg</span><input class="numin" style="height: 50px; font-size: 28px" type="text" inputmode="decimal" aria-label="Bodyweight in kg" value="{{ food.sheet.kg }}" onChange="{{ food.sheet.onKg }}"></label>
@@ -582,8 +595,9 @@ a{color:#C2410C}a:hover{color:#0A1B3D}
     <div style="display: flex; gap: 6px; align-items: center"><span style="font-size: 12px; color: var(--muted); width: 52px">Day job</span>
       <sc-for list="{{ food.sheet.acts }}" as="x" hint-placeholder-count="3"><button class="pill {{ x.cls }}" onClick="{{ x.pick }}" style="flex: 1; padding: 0 6px; font-size: 12px">{{ x.label }}</button></sc-for>
     </div>
+    </sc-if>
     <div style="border-radius: 8px; background: var(--navy); color: #FFFFFF; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px">
-      <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 13px; opacity: .8">Maintenance</span><span class="n" style="font-size: 26px">{{ food.sheet.maint }}</span></div>
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 13px; opacity: .8">{{ food.sheet.resLabel }}</span><span class="n" style="font-size: 26px">{{ food.sheet.maint }}</span></div>
       <div style="font-size: 12px"><b style="color: var(--coral)">Training day</b> {{ food.sheet.trainLine }}</div>
       <div style="font-size: 12px"><b style="color: var(--coral)">Rest day</b> {{ food.sheet.restLine }}</div>
     </div>
@@ -900,7 +914,9 @@ function maintenance(pr){
 }
 function foodTargets(pr, training){
   var goal = pr.goal;
-  var kcal = maintenance(pr) + GOALS[goal].d + (training ? 150 : -150);
+  // your own number is used as your daily target; otherwise maintenance plus the goal's offset
+  var base = pr.kcalMode === 'own' ? pr.ownKcal : maintenance(pr) + GOALS[goal].d;
+  var kcal = base + (training ? 150 : -150);
   var p = Math.round(pr.kg * (goal === 'cut' ? 2.2 : 2.0) / 5) * 5;
   var f = Math.round(pr.kg * (goal === 'cut' ? 0.8 : 0.9) / 5) * 5;
   var c = Math.round((kcal - p * 4 - f * 9) / 4 / 5) * 5;
@@ -963,12 +979,13 @@ class Component extends DCLogic {
     super(props);
     this.uid = 1;
     this.state = {tab:'today', logKind:'gym', split:'Full', entries:this.buildEntries('Full'), idx:0, note:'', logged:[], runs:EXAMPLE_RUNS.slice(), picker:null, saved:null, lift:'deadlift', run:{km:'', dur:'', type:'Easy', rpe:'', hr:''}};
-    this.state.food = {profile:{goal:'gain', kg:83, cm:180, age:30, sex:'', act:'desk', setOn:'1 Dec'}, goalOpen:false, draft:null, train:null, meal:'Dinner', input:'', saving:null, saveName:'', usuals:USUALS.slice(), entries:[this.usualEntry('Breakfast','oats'), this.usualEntry('Lunch','bowl'), this.usualEntry('Snacks','shake')]};
+    this.state.food = {profile:{goal:'gain', kg:83, cm:180, age:30, sex:'', act:'desk', setOn:'1 Dec', kcalMode:'calc', ownKcal:null}, goalOpen:false, draft:null, train:null, meal:'Dinner', input:'', saving:null, saveName:'', usuals:USUALS.slice(), entries:[this.usualEntry('Breakfast','oats'), this.usualEntry('Lunch','bowl'), this.usualEntry('Snacks','shake')]};
   }
   draftProfile(){
     var d = this.state.food.draft, pr = this.state.food.profile;
     function n(v, lo, hi, dflt){ var x = parseFloat(v); return isNaN(x) || x < lo || x > hi ? dflt : x; }
-    return {goal:d.goal, kg:n(d.kg, 35, 250, pr.kg), cm:n(d.cm, 120, 230, pr.cm), age:n(d.age, 14, 100, pr.age), sex:d.sex, act:d.act, setOn:pr.setOn};
+    return {goal:d.goal, kg:n(d.kg, 35, 250, pr.kg), cm:n(d.cm, 120, 230, pr.cm), age:n(d.age, 14, 100, pr.age), sex:d.sex, act:d.act, setOn:pr.setOn,
+      kcalMode:d.kcalMode, ownKcal:Math.round(n(d.ownKcal, 1000, 6000, pr.ownKcal || maintenance(pr) + GOALS[d.goal].d))};
   }
   goalSheet(){
     var self = this, d = this.state.food.draft, dp = this.draftProfile();
@@ -979,8 +996,13 @@ class Component extends DCLogic {
       kg:d.kg, cm:d.cm, age:d.age, onKg:setD('kg'), onCm:setD('cm'), onAge:setD('age'),
       sexes: SEXES.map(function(x){ return {label:x[1], cls: d.sex === x[0] ? 'on' : '', pick: function(){ setD('sex')(x[0]); }}; }),
       acts: Object.keys(ACTIVITY).map(function(k){ return {label:ACTIVITY[k].n, cls: d.act === k ? 'on' : '', pick: function(){ setD('act')(k); }}; }),
-      maint: num(maintenance(dp)) + ' kcal', trainLine: line(true), restLine: line(false),
-      save: function(){ var p = self.draftProfile(); if (p.goal !== self.state.food.profile.goal) p.setOn = '3 Dec'; self.setFood({profile:p, goalOpen:false, draft:null}); },
+      calc: d.kcalMode !== 'own', own: d.kcalMode === 'own',
+      calcCls: d.kcalMode !== 'own' ? 'on' : '', ownCls: d.kcalMode === 'own' ? 'on' : '',
+      useCalc: function(){ setD('kcalMode')('calc'); }, useOwn: function(){ setD('kcalMode')('own'); },
+      ownKcal:d.ownKcal, onOwnKcal:setD('ownKcal'),
+      resLabel: d.kcalMode === 'own' ? 'Your daily calories' : 'Maintenance',
+      maint: num(d.kcalMode === 'own' ? dp.ownKcal : maintenance(dp)) + ' kcal', trainLine: line(true), restLine: line(false),
+      save: function(){ var p = self.draftProfile(); var old = self.state.food.profile; if (p.goal !== old.goal || p.kcalMode !== old.kcalMode || p.ownKcal !== old.ownKcal) p.setOn = '3 Dec'; self.setFood({profile:p, goalOpen:false, draft:null}); },
       close: function(){ self.setFood({goalOpen:false, draft:null}); }
     };
   }
@@ -1062,8 +1084,8 @@ class Component extends DCLogic {
     var macros = [bar('Protein', tot.p, T.p, 'p'), bar('Carbs', tot.c, T.c, 'c'), bar('Fat', tot.f, T.f, 'f'), bar('Fibre', tot.fb, T.fb, 'fb')];
     return {
       goalName: GOALS[pr.goal].n, goalSetOn: pr.setOn, weightStr: pr.kg.toFixed(1) + ' kg',
-      maintStr: 'Maintenance \u2248 ' + num(maintenance(pr)) + ' kcal from your weight, height, age and activity',
-      openGoal: function(){ self.setFood({goalOpen:true, draft:{goal:pr.goal, kg:String(pr.kg), cm:String(pr.cm), age:String(pr.age), sex:pr.sex, act:pr.act}}); },
+      maintStr: pr.kcalMode === 'own' ? 'Your own number: ' + num(pr.ownKcal) + ' kcal a day' : 'Maintenance \u2248 ' + num(maintenance(pr)) + ' kcal from your weight, height, age and activity',
+      openGoal: function(){ self.setFood({goalOpen:true, draft:{goal:pr.goal, kg:String(pr.kg), cm:String(pr.cm), age:String(pr.age), sex:pr.sex, act:pr.act, kcalMode:pr.kcalMode, ownKcal:String(pr.ownKcal || maintenance(pr) + GOALS[pr.goal].d)}}); },
       goalOpen: !!fs.goalOpen, sheet: fs.goalOpen ? self.goalSheet() : {goals:[], sexes:[], acts:[]},
       dayType: training ? 'Training day (Full)' : 'Rest day',
       dayWhy: training ? '+150 kcal, extra carbs for the session' : '−150 kcal, fewer carbs',
