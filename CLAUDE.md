@@ -60,7 +60,7 @@ Read `BRIEF.md` for the full product brief. This file records the decisions agre
     - performed_on, distance_m, duration_s, generated pace_s_per_km, run_type, rpe, avg/max HR, splits json, notes;
     - Strava-ready fields: source, external_id (unique per user+source), polyline (nullable);
     - plan_day_run_id.
-- Deferred, as additive tables later: import_batches (step 8), PR cache (step 7), other activities and nutrition (v2).
+- Deferred, as additive tables later: import_batches (step 8), PR cache (step 7), other activities (v2). Nutrition is prototyped (Food tab) but its schema and build step are not decided yet.
 
 ## Progression engine
 - `suggest(rule, history, prescription) → { load, reps, sets, kind, levelUp, why }`.
@@ -73,20 +73,20 @@ Read `BRIEF.md` for the full product brief. This file records the decisions agre
 - The suggestion source is the **last time this exercise was done on the same split day**. Other recent sessions of that exercise are shown for reference. (Prototype choice: confirm with the owner.)
 
 ## Look & feel (agreed via prototype)
-- Prototype canvas (private to the owner): https://claude.ai/artifact/BbUpU1tuaEMWWQ74YUrJhg. Its "Phone prototype" artboard is the reference.
-- **Light, white background with blues** (replaces the brief's lime/coral):
-  - surfaces `#FFFFFF`, soft fill `#EEF3FC`, lines `#DCE5F3`, text `#0A1B3D`, muted `#55678A`;
-  - **cobalt `#1F5BFF`** = primary, gym and level-ups;
-  - **sky `#38BDF8`** = runs, PRs and secondary data.
-- Dark mode = navy (`#06102A` background), same blues.
-- **Layout language = style "C"**:
-  - Space Grotesk with tabular numerals;
-  - large rounded cards (24–28 px) with a soft blue glow;
-  - concentric rings on home (outer = gym, inner = runs);
-  - three split tiles, with the next one filled cobalt;
-  - level-ups as pills;
-  - floating pill tab bar (Week · Log · Plans · Progress).
-- Accent colours must stay tokens. The prototype exposes cobalt, navy, ocean and indigo as options.
+- Reference: `prototype/app.dc.html`, which is the "Prototype v2 · navy & orange" board on the canvas (private to the owner): https://claude.ai/artifact/BbUpU1tuaEMWWQ74YUrJhg. It replaces the earlier white-and-blue "style C" board.
+- **Layout = "Today first"**: the home tab is today's session, not a dashboard.
+  - week strip, with marks for gym and runs (filled = done, outline = planned);
+  - navy hero card with a striped top edge: the next session, its top targets with ↑ for level-ups, and a big "Log this session" button;
+  - stat tiles (lifts moved up, level-ups due, run km), a food card, then "coming up".
+- **Logging = one exercise per screen**: last time vs target with the reason; big numeric set inputs; a shorthand line; intent tags; PR badges; a save summary with suggestions for next time.
+- **Style = "Kit", navy & orange**, on a white background:
+  - surfaces `#FFFFFF`, soft fill `#F3F5F9`, lines `#DDE2EA`, text and navy `#0A1B3D`, muted `#56627A`, faint `#A0A9BA`;
+  - **orange `#C2410C`** = primary actions, the selected tab, level-ups;
+  - **peach `#FDBA74`** = PRs, runs and highlights on navy (text on it `#3B1405`);
+  - fonts: **Bebas Neue** for headings and numbers, **DM Sans** for body text, with tabular numerals;
+  - corners 8–10 px; small square chips; a diagonal orange/navy stripe as the brand mark.
+- Tab bar: Today · History · Food · Plans · Progress.
+- Colours must stay tokens: the prototype tried cobalt, volt, forest, claret and red alternatives.
 
 ## Build plan (steps 1–3)
 1. **Setup, auth, schema:**
@@ -113,8 +113,9 @@ Read `BRIEF.md` for the full product brief. This file records the decisions agre
 - Per-lift rep ranges and increments (prototype assumed 8–12 Lower/Upper, 6–8 Full compounds; DB +2/hand, cables ~4 kg, barbell 2.5 kg, deadlift linear +10 kg).
 - App name.
 - Football / "other activity" in v1 or v2.
+- Food tracking: which build step; food data source (own list vs a food database); real targets (bodyweight, maintenance, goal).
 - Suggestion source when an exercise appears on several split days (see the engine section).
 
 ## Workflow
 - Develop on branch `claude/lucid-euler-k111to`. Don't open PRs unless asked.
-- Keep prototype or scratch work out of the repo unless asked.
+- The UI prototype lives in `prototype/` for reference only. Keep other scratch work out of the repo unless asked.

@@ -106,15 +106,14 @@ a{color:#C2410C}a:hover{color:#0A1B3D}
 
   <button onClick="{{ goFood }}" class="card" style="padding: 14px; text-align: left; display: flex; flex-direction: column; gap: 10px; width: 100%">
     <div style="display: flex; justify-content: space-between; width: 100%"><span class="lb">Food today</span><span style="font-size: 13px; font-weight: 700; color: var(--accent)">{{ food.kcalEaten }} / {{ food.kcalTarget }} kcal →</span></div>
-    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%">
-      <div>
-        <div style="display: flex; justify-content: space-between; font-size: 12px"><b>Protein</b><span style="color: var(--muted)">{{ food.proteinMini.val }} / {{ food.proteinMini.target }} g</span></div>
-        <div style="height: 6px; border-radius: 3px; background: var(--surface2); margin-top: 4px; overflow: hidden"><div style="height: 100%; width: {{ food.proteinMini.pct }}%; background: var(--navy)"></div></div>
-      </div>
-      <div>
-        <div style="display: flex; justify-content: space-between; font-size: 12px"><b style="color: var(--accent)">Fibre</b><span style="color: var(--muted)">{{ food.fibre.val }} / {{ food.fibre.target }} g</span></div>
-        <div style="height: 6px; border-radius: 3px; background: var(--surface2); margin-top: 4px; overflow: hidden"><div style="height: 100%; width: {{ food.fibre.pct }}%; background: var(--accent)"></div></div>
-      </div>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; width: 100%">
+      <sc-for list="{{ food.minis }}" as="x" hint-placeholder-count="4">
+        <div>
+          <div style="font-size: 12px; font-weight: 700">{{ x.label }}</div>
+          <div style="font-size: 11px; color: var(--muted)">{{ x.val }} / {{ x.target }} g</div>
+          <div style="height: 5px; border-radius: 3px; background: var(--surface2); margin-top: 4px; overflow: hidden"><div style="height: 100%; width: {{ x.pct }}%; background: var(--navy)"></div></div>
+        </div>
+      </sc-for>
     </div>
   </button>
 
@@ -424,14 +423,6 @@ a{color:#C2410C}a:hover{color:#0A1B3D}
       <div style="font-size: 13px; font-weight: 600; opacity: .8">{{ food.goalName }} · {{ food.dayType }}</div>
       <div class="n" style="font-size: 40px; line-height: 1.05">{{ food.kcalEaten }}<span style="opacity: .55; font-size: 24px"> / {{ food.kcalTarget }} kcal</span></div>
     </div>
-    <div style="border-radius: 8px; background: rgba(253,186,116,.12); border: 1px solid rgba(253,186,116,.55); padding: 10px 12px">
-      <div style="display: flex; justify-content: space-between; align-items: baseline">
-        <span style="font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--coral)">Fibre · priority</span>
-        <span><span class="n" style="font-size: 28px">{{ food.fibre.val }}</span><span style="opacity: .6; font-size: 14px"> / {{ food.fibre.target }} g</span></span>
-      </div>
-      <div style="height: 10px; border-radius: 5px; background: rgba(255,255,255,.15); margin-top: 6px; overflow: hidden"><div style="height: 100%; width: {{ food.fibre.pct }}%; background: var(--coral); border-radius: 5px"></div></div>
-      <div style="font-size: 12px; margin-top: 6px; opacity: .85">{{ food.fibre.note }}</div>
-    </div>
     <sc-for list="{{ food.macros }}" as="m" hint-placeholder-count="3">
       <div>
         <div style="display: flex; justify-content: space-between; align-items: baseline">
@@ -475,27 +466,20 @@ a{color:#C2410C}a:hover{color:#0A1B3D}
     <div style="display: flex; gap: 6px; flex-wrap: wrap">
       <sc-for list="{{ food.usuals }}" as="u" hint-placeholder-count="5">
         <button onClick="{{ u.add }}" style="display: flex; flex-direction: column; align-items: flex-start; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: transparent; text-align: left">
-          <span style="font-size: 13px; font-weight: 700">+ {{ u.label }}</span><span style="font-size: 11px; color: var(--muted)">{{ u.sub }}</span>
+          <span style="font-size: 13px; font-weight: 700">+ {{ u.label }}<sc-if value="{{ u.isNew }}" hint-placeholder-val="{{ false }}"> <span class="chip chip-pr" style="height: 18px; padding: 0 6px; font-size: 10px">new</span></sc-if></span><span style="font-size: 11px; color: var(--muted)">{{ u.sub }}</span>
+        </button>
+      </sc-for>
+    </div>
+    <div class="lb" style="margin-top: 4px">Repeat a recent meal</div>
+    <div style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px">
+      <sc-for list="{{ food.recent }}" as="r" hint-placeholder-count="4">
+        <button onClick="{{ r.add }}" style="flex: none; display: flex; flex-direction: column; align-items: flex-start; padding: 7px 10px; border-radius: 8px; border: 1px dashed var(--line); background: transparent; text-align: left; max-width: 190px">
+          <span style="font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted)">{{ r.when }}</span>
+          <span style="font-size: 13px; font-weight: 700">{{ r.label }}</span><span style="font-size: 11px; color: var(--muted)">{{ r.sub }}</span>
         </button>
       </sc-for>
     </div>
   </div>
-
-  <sc-if value="{{ food.hasIdeas }}" hint-placeholder-val="{{ true }}">
-    <div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 8px; border-color: var(--coral)">
-      <div class="lb" style="color: var(--accent)">{{ food.ideasTitle }}</div>
-      <sc-for list="{{ food.ideas }}" as="i" hint-placeholder-count="3">
-        <div style="display: flex; align-items: center; gap: 10px">
-          <div style="flex: 1">
-            <div style="font-size: 14px; font-weight: 700">{{ i.name }} <span style="font-weight: 500; color: var(--muted)">{{ i.amt }}</span></div>
-            <div style="font-size: 12px; color: var(--muted)">{{ i.kc }} <span style="color: var(--accent); font-weight: 700">{{ i.closes }}</span></div>
-          </div>
-          <span class="n" style="font-size: 22px; color: var(--accent)">{{ i.fb }}</span>
-          <button class="tag" onClick="{{ i.add }}" style="height: 34px">Add</button>
-        </div>
-      </sc-for>
-    </div>
-  </sc-if>
 
   <sc-for list="{{ food.meals }}" as="m" hint-placeholder-count="4">
     <div class="card" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
@@ -516,6 +500,22 @@ a{color:#C2410C}a:hover{color:#0A1B3D}
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
         </div>
       </sc-for>
+      <sc-if value="{{ m.learned }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; align-items: center; gap: 10px; border-radius: 8px; background: var(--surface2); padding: 10px 12px">
+          <span style="flex: 1; font-size: 13px">{{ m.learnedText }}</span>
+          <button class="tag on" onClick="{{ m.startSave }}" style="height: 34px">Save</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{ m.canSave }}" hint-placeholder-val="{{ false }}">
+        <button class="ghost" onClick="{{ m.startSave }}" style="align-self: flex-start; padding: 0; color: var(--accent)">+ Save as a usual</button>
+      </sc-if>
+      <sc-if value="{{ m.saving }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; gap: 6px; align-items: center">
+          <input class="txtin" type="text" aria-label="Name this meal" placeholder="{{ m.namePh }}" value="{{ m.saveName }}" onChange="{{ m.onName }}" style="flex: 1; height: 38px">
+          <button class="tag on" onClick="{{ m.confirmSave }}" style="height: 38px">Save</button>
+          <button class="ghost" onClick="{{ m.cancelSave }}">Cancel</button>
+        </div>
+      </sc-if>
     </div>
   </sc-for>
 
@@ -533,11 +533,11 @@ a{color:#C2410C}a:hover{color:#0A1B3D}
     </div>
     <div style="display: flex; gap: 14px; font-size: 12px; color: var(--muted)">
       <span><span style="display: inline-block; width: 14px; height: 6px; border-radius: 3px; background: var(--accent); margin-right: 4px"></span>protein hit</span>
-      <span><span style="display: inline-block; width: 14px; height: 6px; border-radius: 3px; background: var(--coral); margin-right: 4px"></span>fibre hit</span>
+      <span><span style="display: inline-block; width: 14px; height: 6px; border-radius: 3px; background: var(--navy); margin-right: 4px"></span>fibre hit</span>
     </div>
     <div style="font-size: 13px; font-weight: 600">{{ food.weekSum }}</div>
   </div>
-  <div style="font-size: 12px; color: var(--muted); text-align: center">Targets from {{ food.goalName }}: {{ food.goalWhy }}, protein 2 g/kg at 83 kg. All editable in settings.</div>
+  <div style="font-size: 12px; color: var(--muted); text-align: center">Targets from {{ food.goalName }}: {{ food.goalWhy }}, protein 2 g/kg at 83 kg, fibre 30 g. All editable in settings.</div>
 </div>
 </sc-if>
 </main>
@@ -791,7 +791,7 @@ function suggest(tpl, last){
 }
 
 // ---- Nutrition (per 100 g: k kcal, p protein, c carbs, f fat, fb fibre; u = grams in one serving or one item) ----
-var BODY_KG = 83, MAINT = 2700, FIBRE_TARGET = 35;
+var BODY_KG = 83, MAINT = 2700, FIBRE_TARGET = 30;
 var FOODS = {
   oats:{n:'Porridge oats',k:375,p:11,c:60,f:8,fb:9,u:40,a:['oats','porridge']},
   milk:{n:'Semi-skimmed milk',k:47,p:3.5,c:4.8,f:1.7,fb:0,u:250,ml:true,a:['milk']},
@@ -826,7 +826,19 @@ var USUALS = [
 ];
 var GOALS = {gain:{n:'Lean gain', d:250, why:'+250 kcal over maintenance'}, maintain:{n:'Maintain', d:0, why:'at maintenance'}, cut:{n:'Cut', d:-450, why:'450 kcal under maintenance'}};
 var MEALS = ['Breakfast','Lunch','Snacks','Dinner'];
-var FIBRE_IDEAS = ['lentils','beans','pear','chia','avocado','apple','broccoli'];
+// meals from earlier this week, used for "repeat" and to spot meals you eat again
+var PAST_MEALS = [
+  {day:'Mon', meal:'Dinner', items:[['salmon',150],['potato',250],['broccoli',80]]},
+  {day:'Tue', meal:'Dinner', items:[['mince',150],['beans',120],['rice',200]]},
+  {day:'Wed', meal:'Breakfast', items:[['egg',150],['bread',80]]},
+  {day:'Wed', meal:'Dinner', items:[['pasta',200],['mince',125]]}
+];
+function shortName(k){ return FOODS[k].n.split(' (')[0].replace(/ \d+%$/, ''); }
+function mealName(keys){
+  var ns = keys.map(function(k, i){ var n = shortName(k); return i ? n.toLowerCase() : n; });
+  return ns.length > 1 ? ns.slice(0, -1).join(', ') + ' & ' + ns[ns.length - 1] : ns[0];
+}
+function foodSet(items){ var o = {}; items.forEach(function(i){ o[i.ex || i[0]] = 1; }); return Object.keys(o).sort().join('|'); }
 // earlier days this week: kcal, protein, fibre, training day?
 var FOOD_WEEK = [
   {dow:'Mon', date:'2026-11-30', k:3020, p:171, fb:33, train:true},
@@ -852,20 +864,22 @@ function bestAlias(name, list, key){
   return hit;
 }
 function findFood(name){ var list = Object.keys(FOODS).map(function(k){ return {id:k, a:FOODS[k].a}; }); var h = bestAlias(name, list); return h ? h.id : null; }
-function findUsual(name){ return bestAlias(name, USUALS); }
+function findUsual(name, usuals){ return bestAlias(name, usuals || USUALS); }
 // "chicken 200g, rice 250, 2 eggs, shake" -> [{label, items:[{ex,g}], assumed}], flags
-function parseFood(text){
+function parseFood(text, usuals){
   var out = {entries:[], flags:[]};
   String(text || '').split(/,|\+|\n|\band\b/).forEach(function(part){
     var raw = part.trim(), t = raw.toLowerCase().replace(/\s+/g, ' ');
     if (!t) return;
-    var m, qty = null, grams = null, name = t;
+    var m, qty = null, grams = null, name = t, half = /\bhalf\b/.test(t);
+    if (half) { t = t.replace(/\bhalf\b( an?\b)?/, '').replace(/\s+/g, ' ').trim(); name = t; }
     if ((m = t.match(/^(\d+(?:\.\d+)?)\s*(g|ml)\s+(?:of\s+)?(.+)$/))) { grams = +m[1]; name = m[3]; }
     else if ((m = t.match(/^(.+?)\s+(\d+(?:\.\d+)?)\s*(g|ml)$/))) { grams = +m[2]; name = m[1]; }
     else if ((m = t.match(/^(\d+(?:\.\d+)?)\s*x?\s+(.+)$/))) { qty = +m[1]; name = m[2]; }
     else if ((m = t.match(/^(.+?)\s+x?(\d+(?:\.\d+)?)$/))) { var v = +m[2]; name = m[1]; if (v >= 20) grams = v; else qty = v; }
     else if ((m = t.match(/^half (?:an? )?(.+)$/))) { qty = 0.5; name = m[1]; }
-    var key = findFood(name), us = findUsual(name);
+    if (half && qty === null && grams === null) qty = 0.5;
+    var key = findFood(name), us = findUsual(name, usuals);
     if (us && (!key || us.a.some(function(a){ return name.indexOf(a) >= 0 && a.length > 4; })) && grams === null) {
       var mult = qty || 1;
       out.entries.push({label:us.n + (mult !== 1 ? ' ×' + mult : ''), items:us.items.map(function(x){ return {ex:x[0], g:x[1] * mult}; }), usual:true});
@@ -884,12 +898,23 @@ class Component extends DCLogic {
     super(props);
     this.uid = 1;
     this.state = {tab:'today', logKind:'gym', split:'Full', entries:this.buildEntries('Full'), idx:0, note:'', logged:[], runs:EXAMPLE_RUNS.slice(), picker:null, saved:null, lift:'deadlift', run:{km:'', dur:'', type:'Easy', rpe:'', hr:''}};
-    this.state.food = {goal:'gain', train:null, meal:'Dinner', input:'', entries:[this.usualEntry('Breakfast','oats'), this.usualEntry('Lunch','bowl'), this.usualEntry('Snacks','shake')]};
+    this.state.food = {goal:'gain', train:null, meal:'Dinner', input:'', saving:null, saveName:'', usuals:USUALS.slice(), entries:[this.usualEntry('Breakfast','oats'), this.usualEntry('Lunch','bowl'), this.usualEntry('Snacks','shake')]};
   }
   foodEntry(meal, label, items, usual){ return {id:this.uid++, meal:meal, label:label, items:items, usual:!!usual}; }
-  usualEntry(meal, id){ var u = USUALS.filter(function(x){ return x.id === id; })[0]; return this.foodEntry(meal, u.n, u.items.map(function(x){ return {ex:x[0], g:x[1]}; }), true); }
+  usualEntry(meal, id, list){ var u = (list || USUALS).filter(function(x){ return x.id === id; })[0]; return this.foodEntry(meal, u.n, u.items.map(function(x){ return {ex:x[0], g:x[1]}; }), true); }
   setFood(patch){ this.setState({food: Object.assign({}, this.state.food, patch)}); }
   addFoodEntries(list){ var self = this, fs = this.state.food; this.setFood({entries: fs.entries.concat(list.map(function(e){ return self.foodEntry(fs.meal, e.label, e.items, e.usual); })), input:''}); }
+  typedIn(meal){ return this.state.food.entries.filter(function(e){ return e.meal === meal && !e.usual; }); }
+  saveUsual(meal){
+    var fs = this.state.food, typed = this.typedIn(meal), items = [];
+    typed.forEach(function(e){ items = items.concat(e.items); });
+    if (!items.length) return;
+    var name = (fs.saveName || '').trim() || mealName(items.map(function(i){ return i.ex; }));
+    var u = {id:'u' + this.uid++, n:name, a:[name.toLowerCase()], items:items.map(function(i){ return [i.ex, i.g]; }), isNew:true};
+    var ids = typed.map(function(e){ return e.id; });
+    var kept = fs.entries.filter(function(e){ return ids.indexOf(e.id) < 0; });
+    this.setFood({usuals:[u].concat(fs.usuals), entries:kept.concat([this.usualEntry(meal, u.id, [u])]), saving:null, saveName:''});
+  }
   foodVals(){
     var self = this, fs = this.state.food;
     var training = fs.train === null ? true : fs.train;
@@ -899,52 +924,58 @@ class Component extends DCLogic {
     var tot = macrosOf(all);
     var kLeft = Math.round(T.kcal - tot.k);
     function bar(label, val, target, kind){
-      var v = Math.round(val), left = Math.round(target - val), pct = Math.min(100, Math.round(val / target * 100));
+      var v = kind === 'fb' ? r1(val) : Math.round(val), left = Math.round(target - val), pct = Math.min(100, Math.round(val / target * 100));
       var note, col = 'rgba(255,255,255,.7)';
-      if (kind === 'p') { note = left <= 0 ? 'hit ✓' : left + ' g to go'; if (left <= 0) col = 'var(--coral)'; }
+      if (kind === 'p' || kind === 'fb') { note = left <= 0 ? 'hit ✓' : left + ' g to go'; if (left <= 0) col = 'var(--coral)'; }
       else if (left < -Math.max(5, target * 0.05)) { note = '+' + (-left) + ' g over'; col = 'var(--coral)'; }
       else note = (left > 0 ? left : 0) + ' g left';
       return {label:label, val:v, target:target, pct:pct, note:note, noteCol:col, bar: kind === 'p' ? '#FFFFFF' : '#9FB0CC'};
-    }
-    var fbGap = r1(T.fb - tot.fb);
-    var fibre = {val:r1(tot.fb), target:T.fb, pct:Math.min(100, Math.round(tot.fb / T.fb * 100)),
-      note: fbGap > 0 ? fbGap + ' g to go. UK guideline is 30 g; you set ' + T.fb + ' g.' : 'Fibre target hit ✓'};
-    var ideas = [];
-    if (fbGap > 0) {
-      ideas = FIBRE_IDEAS.map(function(k){ var fd = FOODS[k]; return {k:k, fb:fd.fb * fd.u / 100, kc:fd.k * fd.u / 100}; })
-        .filter(function(x){ return x.kc <= Math.max(kLeft, 150); })
-        .sort(function(a, b){ return b.fb - a.fb; }).slice(0, 3)
-        .map(function(x){ var fd = FOODS[x.k]; return {name:fd.n, amt:amountStr({ex:x.k, g:fd.u}), fb:'+' + r1(x.fb) + ' g', kc:Math.round(x.kc) + ' kcal',
-          closes: x.fb >= fbGap ? 'closes the gap' : '', add: function(){ self.addFoodEntries([{label:fd.n, items:[{ex:x.k, g:fd.u}]}]); }}; });
     }
     var meals = MEALS.map(function(m){
       var es = fs.entries.filter(function(e){ return e.meal === m; });
       var mt = {k:0, p:0, fb:0};
       var rows = es.map(function(e){
         var t = macrosOf(e.items); mt.k += t.k; mt.p += t.p; mt.fb += t.fb;
-        return {label:e.label, detail: e.items.map(function(it){ return (e.usual ? FOODS[it.ex].n.split(' (')[0].toLowerCase() + ' ' : '') + amountStr(it); }).join(', '),
+        return {label:e.label, detail: e.items.map(function(it){ return (e.usual ? shortName(it.ex).toLowerCase() + ' ' : '') + amountStr(it); }).join(', '),
           kc:Math.round(t.k), meta:Math.round(t.p) + ' g P · ' + r1(t.fb) + ' g fibre',
           remove: function(){ self.setFood({entries: self.state.food.entries.filter(function(x){ return x.id !== e.id; })}); }};
       });
+      var typed = es.filter(function(e){ return !e.usual; }), tItems = [];
+      typed.forEach(function(e){ tItems = tItems.concat(e.items); });
+      var seen = tItems.length ? PAST_MEALS.filter(function(p){ return foodSet(p.items) === foodSet(tItems); })[0] : null;
+      var saving = fs.saving === m;
       return {name:m, rows:rows, has:rows.length > 0, empty:rows.length === 0,
-        sum: rows.length ? num(mt.k) + ' kcal · ' + Math.round(mt.p) + ' P · ' + r1(mt.fb) + ' g fibre' : ''};
+        sum: rows.length ? num(mt.k) + ' kcal · ' + Math.round(mt.p) + ' P · ' + r1(mt.fb) + ' g fibre' : '',
+        learned: !!seen && !saving, learnedText: seen ? 'You had this on ' + seen.day + ' too. Save it as a usual to repeat it in one tap.' : '',
+        canSave: tItems.length >= 2 && !seen && !saving, saving:saving,
+        saveName: saving ? fs.saveName : '', namePh: tItems.length ? mealName(tItems.map(function(i){ return i.ex; })) : '',
+        startSave: function(){ self.setFood({saving:m, saveName:''}); },
+        onName: function(ev){ self.setFood({saveName: ev.target.value}); },
+        confirmSave: function(){ self.saveUsual(m); },
+        cancelSave: function(){ self.setFood({saving:null, saveName:''}); }};
     });
-    var pv = parseFood(fs.input), pvItems = [];
+    var pv = parseFood(fs.input, fs.usuals), pvItems = [];
     pv.entries.forEach(function(e){ pvItems = pvItems.concat(e.items); });
     var pvt = macrosOf(pvItems);
     var preview = pv.entries.map(function(e){ var t = macrosOf(e.items); return {label:e.label, amt: e.usual ? 'usual' : amountStr(e.items[0]), kc:Math.round(t.k) + ' kcal', assumed: !!e.assumed}; });
+    var recent = PAST_MEALS.map(function(p){
+      var items = p.items.map(function(x){ return {ex:x[0], g:x[1]}; }), name = mealName(p.items.map(function(x){ return x[0]; }));
+      return {when:p.day + ' ' + p.meal.toLowerCase(), label:name, sub:Math.round(macrosOf(items).k) + ' kcal',
+        add: function(){ self.setFood({entries: self.state.food.entries.concat([self.foodEntry(self.state.food.meal, name, items, true)])}); }};
+    });
     var hitP = 0, hitF = 0, fbSum = 0;
     var week = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(function(d, i){
       var w = FOOD_WEEK[i];
       if (w) {
         var tw = foodTargets(fs.goal, w.train), pOk = w.p >= tw.p * 0.95, fOk = w.fb >= tw.fb * 0.9;
         if (pOk) hitP++; if (fOk) hitF++; fbSum += w.fb;
-        return {dow:d, pBg: pOk ? 'var(--accent)' : 'transparent', fBg: fOk ? 'var(--coral)' : 'transparent', pBd:'var(--accent)', fBd:'var(--coral)', sub:w.fb + 'g', cellBg:'var(--surface2)', fg:'var(--text)'};
+        return {dow:d, pBg: pOk ? 'var(--accent)' : 'transparent', fBg: fOk ? 'var(--navy)' : 'transparent', pBd:'var(--accent)', fBd:'var(--navy)', cellBg:'var(--surface2)', fg:'var(--text)'};
       }
-      if (d === 'Thu') return {dow:d, pBg: tot.p >= T.p * 0.95 ? '#FFFFFF' : 'transparent', fBg: tot.fb >= T.fb * 0.9 ? 'var(--coral)' : 'transparent', pBd:'#FFFFFF', fBd:'var(--coral)', sub:r1(tot.fb) + 'g', cellBg:'var(--navy)', fg:'#FFFFFF'};
-      return {dow:d, pBg:'transparent', fBg:'transparent', pBd:'var(--line)', fBd:'var(--line)', sub:'', cellBg:'transparent', fg:'var(--ghost)'};
+      if (d === 'Thu') return {dow:d, pBg: tot.p >= T.p * 0.95 ? 'var(--coral)' : 'transparent', fBg: tot.fb >= T.fb * 0.9 ? '#FFFFFF' : 'transparent', pBd:'var(--coral)', fBd:'#FFFFFF', cellBg:'var(--navy)', fg:'#FFFFFF'};
+      return {dow:d, pBg:'transparent', fBg:'transparent', pBd:'var(--line)', fBd:'var(--line)', cellBg:'transparent', fg:'var(--ghost)'};
     });
     var n = FOOD_WEEK.length;
+    var macros = [bar('Protein', tot.p, T.p, 'p'), bar('Carbs', tot.c, T.c, 'c'), bar('Fat', tot.f, T.f, 'f'), bar('Fibre', tot.fb, T.fb, 'fb')];
     return {
       goals: ['gain','maintain','cut'].map(function(g){ return {label:GOALS[g].n, cls: fs.goal === g ? 'on' : '', pick: function(){ self.setFood({goal:g}); }}; }),
       goalName: GOALS[fs.goal].n, goalWhy: GOALS[fs.goal].why,
@@ -954,9 +985,8 @@ class Component extends DCLogic {
       setTrain: function(){ self.setFood({train:true}); }, setRest: function(){ self.setFood({train:false}); },
       kcalEaten: num(tot.k), kcalTarget: num(T.kcal),
       kcalLeft: kLeft >= 0 ? num(kLeft) : '+' + num(-kLeft), kcalLeftLabel: kLeft >= 0 ? 'kcal left' : 'kcal over',
-      fibre:fibre,
-      macros: [bar('Protein', tot.p, T.p, 'p'), bar('Carbs', tot.c, T.c, 'c'), bar('Fat', tot.f, T.f, 'f')],
-      proteinMini: {val:Math.round(tot.p), target:T.p, pct:Math.min(100, Math.round(tot.p / T.p * 100))},
+      macros:macros,
+      minis: macros.map(function(m){ return {label:m.label, val:m.val, target:m.target, pct:m.pct}; }),
       meals:meals,
       mealPills: MEALS.map(function(m){ return {label:m, cls: fs.meal === m ? 'on' : '', pick: function(){ self.setFood({meal:m}); }}; }),
       input: fs.input, onInput: function(ev){ self.setFood({input: ev.target.value}); },
@@ -964,8 +994,8 @@ class Component extends DCLogic {
       previewSum: 'Adds ' + num(pvt.k) + ' kcal · ' + Math.round(pvt.p) + ' g P · ' + r1(pvt.fb) + ' g fibre',
       addLabel: 'Add to ' + fs.meal.toLowerCase(), addOpacity: preview.length ? 1 : 0.45,
       add: function(){ if (pv.entries.length) self.addFoodEntries(pv.entries); },
-      usuals: USUALS.map(function(u){ var t = macrosOf(u.items.map(function(x){ return {ex:x[0], g:x[1]}; })); return {label:u.n, sub:Math.round(t.k) + ' kcal · ' + r1(t.fb) + 'g fibre', add: function(){ self.setFood({entries: self.state.food.entries.concat([self.usualEntry(self.state.food.meal, u.id)])}); }}; }),
-      hasIdeas: ideas.length > 0, ideas:ideas, ideasTitle: 'Close the fibre gap · ' + fbGap + ' g',
+      usuals: fs.usuals.map(function(u){ var t = macrosOf(u.items.map(function(x){ return {ex:x[0], g:x[1]}; })); return {label:u.n, isNew:!!u.isNew, sub:Math.round(t.k) + ' kcal · ' + Math.round(t.p) + ' g P', add: function(){ self.setFood({entries: self.state.food.entries.concat([self.usualEntry(self.state.food.meal, u.id, self.state.food.usuals)])}); }}; }),
+      recent:recent,
       week:week, weekSum: 'Protein hit ' + hitP + ' of ' + n + ' days · fibre hit ' + hitF + ' of ' + n + ' · fibre avg ' + Math.round(fbSum / n) + ' g'
     };
   }
