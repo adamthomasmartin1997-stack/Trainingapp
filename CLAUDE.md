@@ -83,9 +83,12 @@ Read `BRIEF.md` for the full product brief. This file records the decisions agre
   - surfaces `#FFFFFF`, soft fill `#F3F5F9`, lines `#DDE2EA`, text and navy `#0A1B3D`, muted `#56627A`, faint `#A0A9BA`;
   - **orange `#C2410C`** = primary actions, the selected tab, level-ups;
   - **peach `#FDBA74`** = PRs, runs and highlights on navy (text on it `#3B1405`);
+  - **green `#15803D`** = weight went up (History arrows); orange arrow = reps went up;
   - fonts: **Bebas Neue** for headings and numbers, **DM Sans** for body text, with tabular numerals;
   - corners 8–10 px; small square chips; a diagonal orange/navy stripe as the brand mark.
 - Tab bar: Today · History · Food · Plans · Progress.
+- History shows only an arrow per lift that went up vs the last time it was done (green = heavier, orange = more reps at the same weight), not the intent notes.
+- Food: the goal (lean gain / maintain / cut) is set once in a goal sheet and stays until changed. Targets come from the profile: Mifflin-St Jeor maintenance × activity, ± goal offset, ±150 kcal on training vs rest days, protein 2 g/kg (2.2 on a cut), fibre 30 g. They update when a new bodyweight is logged.
 - Colours must stay tokens: the prototype tried cobalt, volt, forest, claret and red alternatives.
 
 ## Build plan (steps 1–3)
@@ -113,7 +116,7 @@ Read `BRIEF.md` for the full product brief. This file records the decisions agre
 - Per-lift rep ranges and increments (prototype assumed 8–12 Lower/Upper, 6–8 Full compounds; DB +2/hand, cables ~4 kg, barbell 2.5 kg, deadlift linear +10 kg).
 - App name.
 - Football / "other activity" in v1 or v2.
-- Food tracking: which build step; food data source (own list vs a food database); real targets (bodyweight, maintenance, goal).
+- Food tracking: which build step; food data source (own list vs a food database); whether maintenance should later adjust from the logged weight trend.
 - Suggestion source when an exercise appears on several split days (see the engine section).
 
 ## Workflow

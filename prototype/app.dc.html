@@ -12,7 +12,7 @@
 <style>
 body{margin:0}
 a{color:#C2410C}a:hover{color:#0A1B3D}
-.app{--accent:#C2410C;--accent-ink:#C2410C;--on-accent:#FFFFFF;--navy:#0A1B3D;--bg:#FFFFFF;--surface:#FFFFFF;--surface2:#F3F5F9;--line:#DDE2EA;--text:#0A1B3D;--muted:#56627A;--ghost:#A0A9BA;--coral:#FDBA74;--pr-fg:#3B1405;--run:#FDBA74;--warn:#8A5A00;font-family:'DM Sans',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.app{--accent:#C2410C;--accent-ink:#C2410C;--on-accent:#FFFFFF;--navy:#0A1B3D;--bg:#FFFFFF;--surface:#FFFFFF;--surface2:#F3F5F9;--line:#DDE2EA;--text:#0A1B3D;--muted:#56627A;--ghost:#A0A9BA;--coral:#FDBA74;--pr-fg:#3B1405;--run:#FDBA74;--warn:#8A5A00;--up-w:#15803D;font-family:'DM Sans',system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .app *{box-sizing:border-box}
 .app button{font-family:inherit;cursor:pointer;color:inherit}
 .app input,.app textarea{font-family:inherit}
@@ -43,6 +43,8 @@ a{color:#C2410C}a:hover{color:#0A1B3D}
 @keyframes fl{0%{box-shadow:0 0 0 0 var(--coral)}100%{box-shadow:0 0 0 14px transparent}}
 .daybtn{height:30px;padding:0 10px;border-radius:6px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#FFFFFF !important;font-size:12px;font-weight:700}
 .daybtn.on{background:var(--coral);border-color:var(--coral);color:var(--pr-fg) !important}
+.goalopt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:transparent;text-align:left}
+.goalopt.on{background:var(--navy);border-color:var(--navy);color:#FFFFFF !important}
 </style>
 </helmet>
 <div class="app" style="width: 390px; height: 844px; display: flex; flex-direction: column; background: var(--bg); color: var(--text); position: relative; overflow: hidden">
@@ -266,6 +268,9 @@ a{color:#C2410C}a:hover{color:#0A1B3D}
   <div>
     <div class="lb">Your log, tidied</div>
     <h1 class="h" style="margin: 4px 0 0; font-size: 48px; line-height: 1">History</h1>
+    <div style="display: flex; gap: 14px; margin-top: 6px; font-size: 12px; color: var(--muted)">
+      <span><b style="color: var(--up-w); font-size: 15px">↑</b> weight up</span><span><b style="color: var(--accent); font-size: 15px">↑</b> reps up</span><span>vs last time</span>
+    </div>
   </div>
   <sc-for list="{{ history }}" as="h" hint-placeholder-count="4">
     <div class="card" style="padding: 14px 16px">
@@ -277,7 +282,8 @@ a{color:#C2410C}a:hover{color:#0A1B3D}
         <sc-for list="{{ h.lines }}" as="l" hint-placeholder-count="4">
           <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px">
             <span style="font-weight: 600">{{ l.name }}</span><span style="color: var(--muted)">{{ l.desc }}</span>
-            <sc-if value="{{ l.hasIntent }}" hint-placeholder-val="{{ false }}"><span class="chip" style="background: #FCE9DF; color: #9A3412">{{ l.intent }}</span></sc-if>
+            <sc-if value="{{ l.upW }}" hint-placeholder-val="{{ false }}"><span aria-label="weight up" style="color: var(--up-w); font-weight: 800; font-size: 16px">↑</span></sc-if>
+            <sc-if value="{{ l.upR }}" hint-placeholder-val="{{ false }}"><span aria-label="reps up" style="color: var(--accent); font-weight: 800; font-size: 16px">↑</span></sc-if>
           </div>
         </sc-for>
       </div>
@@ -411,11 +417,14 @@ a{color:#C2410C}a:hover{color:#0A1B3D}
     </div>
     <div style="text-align: right"><div class="n" style="font-size: 32px; line-height: 1">{{ food.kcalLeft }}</div><div class="lb">{{ food.kcalLeftLabel }}</div></div>
   </div>
-  <div style="display: flex; gap: 6px">
-    <sc-for list="{{ food.goals }}" as="g" hint-placeholder-count="3">
-      <button class="pill {{ g.cls }}" onClick="{{ g.pick }}" style="flex: 1">{{ g.label }}</button>
-    </sc-for>
-  </div>
+  <button onClick="{{ food.openGoal }}" class="card" style="padding: 12px 14px; display: flex; align-items: center; gap: 12px; width: 100%; text-align: left">
+    <div style="flex: 1; min-width: 0">
+      <div class="lb">Goal · set {{ food.goalSetOn }}</div>
+      <div style="font-size: 16px; font-weight: 700; margin-top: 2px">{{ food.goalName }} <span style="font-weight: 500; color: var(--muted)">· {{ food.weightStr }}</span></div>
+      <div style="font-size: 12px; color: var(--muted)">{{ food.maintStr }}</div>
+    </div>
+    <span style="font-size: 13px; font-weight: 700; color: var(--accent)">Change</span>
+  </button>
 
   <div style="border-radius: 10px; background: var(--navy); color: #FFFFFF; padding: 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 22px 44px -26px rgba(10,27,61,.8); overflow: hidden">
     <div class="stripe" style="height: 8px; margin: -18px -18px 4px"></div>
@@ -537,7 +546,7 @@ a{color:#C2410C}a:hover{color:#0A1B3D}
     </div>
     <div style="font-size: 13px; font-weight: 600">{{ food.weekSum }}</div>
   </div>
-  <div style="font-size: 12px; color: var(--muted); text-align: center">Targets from {{ food.goalName }}: {{ food.goalWhy }}, protein 2 g/kg at 83 kg, fibre 30 g. All editable in settings.</div>
+  <div style="font-size: 12px; color: var(--muted); text-align: center">Your goal stays set until you change it. Targets update when you log a new bodyweight. Protein 2 g/kg, fibre 30 g.</div>
 </div>
 </sc-if>
 </main>
@@ -548,6 +557,41 @@ a{color:#C2410C}a:hover{color:#0A1B3D}
   <button class="tab {{ tabPlans }}" onClick="{{ goPlans }}">Plans</button>
   <button class="tab {{ tabProgress }}" onClick="{{ goProgress }}">Progress</button>
 </nav>
+<!-- ================= GOAL SHEET ================= -->
+<sc-if value="{{ food.goalOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(0,0,0,.55); display: flex; flex-direction: column; justify-content: flex-end">
+  <div class="scroll" style="background: var(--surface); border-radius: 16px 16px 0 0; max-height: 92%; overflow-y: auto; padding: 18px 16px 20px; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <span class="h" style="font-size: 30px">Your goal</span>
+      <button class="ghost" onClick="{{ food.sheet.close }}">Close</button>
+    </div>
+    <sc-for list="{{ food.sheet.goals }}" as="g" hint-placeholder-count="3">
+      <button class="goalopt {{ g.cls }}" onClick="{{ g.pick }}">
+        <span style="font-size: 16px; font-weight: 700">{{ g.label }}</span><span style="font-size: 12px; opacity: .8">{{ g.why }}</span>
+      </button>
+    </sc-for>
+    <div class="lb" style="margin-top: 4px">About you</div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+      <label style="display: flex; flex-direction: column; gap: 4px"><span class="lb">Weight kg</span><input class="numin" style="height: 50px; font-size: 28px" type="text" inputmode="decimal" aria-label="Bodyweight in kg" value="{{ food.sheet.kg }}" onChange="{{ food.sheet.onKg }}"></label>
+      <label style="display: flex; flex-direction: column; gap: 4px"><span class="lb">Height cm</span><input class="numin" style="height: 50px; font-size: 28px" type="text" inputmode="numeric" aria-label="Height in cm" value="{{ food.sheet.cm }}" onChange="{{ food.sheet.onCm }}"></label>
+      <label style="display: flex; flex-direction: column; gap: 4px"><span class="lb">Age</span><input class="numin" style="height: 50px; font-size: 28px" type="text" inputmode="numeric" aria-label="Age" value="{{ food.sheet.age }}" onChange="{{ food.sheet.onAge }}"></label>
+    </div>
+    <div style="display: flex; gap: 6px; align-items: center"><span style="font-size: 12px; color: var(--muted); width: 52px">Sex</span>
+      <sc-for list="{{ food.sheet.sexes }}" as="x" hint-placeholder-count="3"><button class="pill {{ x.cls }}" onClick="{{ x.pick }}" style="flex: 1; padding: 0 6px">{{ x.label }}</button></sc-for>
+    </div>
+    <div style="display: flex; gap: 6px; align-items: center"><span style="font-size: 12px; color: var(--muted); width: 52px">Day job</span>
+      <sc-for list="{{ food.sheet.acts }}" as="x" hint-placeholder-count="3"><button class="pill {{ x.cls }}" onClick="{{ x.pick }}" style="flex: 1; padding: 0 6px; font-size: 12px">{{ x.label }}</button></sc-for>
+    </div>
+    <div style="border-radius: 8px; background: var(--navy); color: #FFFFFF; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 13px; opacity: .8">Maintenance</span><span class="n" style="font-size: 26px">{{ food.sheet.maint }}</span></div>
+      <div style="font-size: 12px"><b style="color: var(--coral)">Training day</b> {{ food.sheet.trainLine }}</div>
+      <div style="font-size: 12px"><b style="color: var(--coral)">Rest day</b> {{ food.sheet.restLine }}</div>
+    </div>
+    <button class="big" onClick="{{ food.sheet.save }}">Save goal</button>
+    <div style="font-size: 12px; color: var(--muted); text-align: center">Stays set until you change it. Targets update when you log a new bodyweight.</div>
+  </div>
+</div>
+</sc-if>
 <!-- ================= EXERCISE PICKER SHEET ================= -->
 <sc-if value="{{ pickerOpen }}" hint-placeholder-val="{{ false }}">
 <div style="position: absolute; inset: 0; background: rgba(0,0,0,.55); display: flex; flex-direction: column; justify-content: flex-end">
@@ -791,7 +835,10 @@ function suggest(tpl, last){
 }
 
 // ---- Nutrition (per 100 g: k kcal, p protein, c carbs, f fat, fb fibre; u = grams in one serving or one item) ----
-var BODY_KG = 83, MAINT = 2700, FIBRE_TARGET = 30;
+var FIBRE_TARGET = 30;
+// how active you are outside planned sessions; your training is counted in
+var ACTIVITY = {desk:{n:'Desk job', m:1.4}, feet:{n:'On my feet', m:1.55}, physical:{n:'Physical job', m:1.7}};
+var SEXES = [['m','Male'],['f','Female'],['','Not set']];
 var FOODS = {
   oats:{n:'Porridge oats',k:375,p:11,c:60,f:8,fb:9,u:40,a:['oats','porridge']},
   milk:{n:'Semi-skimmed milk',k:47,p:3.5,c:4.8,f:1.7,fb:0,u:250,ml:true,a:['milk']},
@@ -824,7 +871,7 @@ var USUALS = [
   {id:'pbtoast', n:'PB toast', a:['pb toast'], items:[['bread',80],['pb',20]]},
   {id:'chilli', n:'Chilli & rice', a:['chilli'], items:[['mince',150],['beans',120],['rice',200]]}
 ];
-var GOALS = {gain:{n:'Lean gain', d:250, why:'+250 kcal over maintenance'}, maintain:{n:'Maintain', d:0, why:'at maintenance'}, cut:{n:'Cut', d:-450, why:'450 kcal under maintenance'}};
+var GOALS = {gain:{n:'Lean gain', d:250, why:'+250 kcal a day over maintenance, about +0.25 kg a week'}, maintain:{n:'Maintain', d:0, why:'Eat at maintenance, keep weight steady'}, cut:{n:'Cut', d:-450, why:'\u2212450 kcal a day under maintenance, about \u22120.4 kg a week'}};
 var MEALS = ['Breakfast','Lunch','Snacks','Dinner'];
 // meals from earlier this week, used for "repeat" and to spot meals you eat again
 var PAST_MEALS = [
@@ -846,10 +893,16 @@ var FOOD_WEEK = [
   {dow:'Wed', date:'2026-12-02', k:2610, p:148, fb:19, train:false}
 ];
 function r1(x){ return Math.round(x * 10) / 10; }
-function foodTargets(goal, training){
-  var kcal = MAINT + GOALS[goal].d + (training ? 150 : -150);
-  var p = Math.round(BODY_KG * (goal === 'cut' ? 2.2 : 2.0) / 5) * 5;
-  var f = Math.round(BODY_KG * (goal === 'cut' ? 0.8 : 0.9) / 5) * 5;
+// Mifflin-St Jeor resting rate x activity; "not set" uses the midpoint of the male and female formulas
+function maintenance(pr){
+  var base = 10 * pr.kg + 6.25 * pr.cm - 5 * pr.age + (pr.sex === 'm' ? 5 : pr.sex === 'f' ? -161 : -78);
+  return Math.round(base * ACTIVITY[pr.act].m / 10) * 10;
+}
+function foodTargets(pr, training){
+  var goal = pr.goal;
+  var kcal = maintenance(pr) + GOALS[goal].d + (training ? 150 : -150);
+  var p = Math.round(pr.kg * (goal === 'cut' ? 2.2 : 2.0) / 5) * 5;
+  var f = Math.round(pr.kg * (goal === 'cut' ? 0.8 : 0.9) / 5) * 5;
   var c = Math.round((kcal - p * 4 - f * 9) / 4 / 5) * 5;
   return {kcal:kcal, p:p, c:c, f:f, fb:FIBRE_TARGET};
 }
@@ -893,12 +946,43 @@ function parseFood(text, usuals){
 }
 function amountStr(it){ var fd = FOODS[it.ex]; return Math.round(it.g) + (fd.ml ? ' ml' : ' g'); }
 
+// 'w' = heavier top set than last time, 'r' = same top weight but more reps at it, '' = neither
+function upKind(prev, cur, lt){
+  if (!prev || lt === 'Timed') return '';
+  function top(ss){ var t = -1; ss.forEach(function(x){ if (x.r && (+x.w || 0) > t) t = +x.w || 0; }); return t; }
+  function repsAt(ss, t){ var n = 0; ss.forEach(function(x){ if (x.r && Math.abs((+x.w || 0) - t) < 0.01) n += +x.r; }); return n; }
+  var a = top(prev), b = top(cur);
+  if (b < 0 || a < 0) return '';
+  if (lt !== 'Bodyweight' && b > a + 0.01) return 'w';
+  if (Math.abs(b - a) < 0.01 && repsAt(cur, b) > repsAt(prev, a)) return 'r';
+  return '';
+}
+
 class Component extends DCLogic {
   constructor(props){
     super(props);
     this.uid = 1;
     this.state = {tab:'today', logKind:'gym', split:'Full', entries:this.buildEntries('Full'), idx:0, note:'', logged:[], runs:EXAMPLE_RUNS.slice(), picker:null, saved:null, lift:'deadlift', run:{km:'', dur:'', type:'Easy', rpe:'', hr:''}};
-    this.state.food = {goal:'gain', train:null, meal:'Dinner', input:'', saving:null, saveName:'', usuals:USUALS.slice(), entries:[this.usualEntry('Breakfast','oats'), this.usualEntry('Lunch','bowl'), this.usualEntry('Snacks','shake')]};
+    this.state.food = {profile:{goal:'gain', kg:83, cm:180, age:30, sex:'', act:'desk', setOn:'1 Dec'}, goalOpen:false, draft:null, train:null, meal:'Dinner', input:'', saving:null, saveName:'', usuals:USUALS.slice(), entries:[this.usualEntry('Breakfast','oats'), this.usualEntry('Lunch','bowl'), this.usualEntry('Snacks','shake')]};
+  }
+  draftProfile(){
+    var d = this.state.food.draft, pr = this.state.food.profile;
+    function n(v, lo, hi, dflt){ var x = parseFloat(v); return isNaN(x) || x < lo || x > hi ? dflt : x; }
+    return {goal:d.goal, kg:n(d.kg, 35, 250, pr.kg), cm:n(d.cm, 120, 230, pr.cm), age:n(d.age, 14, 100, pr.age), sex:d.sex, act:d.act, setOn:pr.setOn};
+  }
+  goalSheet(){
+    var self = this, d = this.state.food.draft, dp = this.draftProfile();
+    function setD(k){ return function(v){ var o = Object.assign({}, self.state.food.draft); o[k] = v && v.target ? v.target.value : v; self.setFood({draft:o}); }; }
+    function line(training){ var t = foodTargets(dp, training); return num(t.kcal) + ' kcal \u00b7 P ' + t.p + ' \u00b7 C ' + t.c + ' \u00b7 F ' + t.f + ' \u00b7 fibre ' + t.fb + ' g'; }
+    return {
+      goals: ['gain','maintain','cut'].map(function(g){ return {label:GOALS[g].n, why:GOALS[g].why, cls: d.goal === g ? 'on' : '', pick: function(){ setD('goal')(g); }}; }),
+      kg:d.kg, cm:d.cm, age:d.age, onKg:setD('kg'), onCm:setD('cm'), onAge:setD('age'),
+      sexes: SEXES.map(function(x){ return {label:x[1], cls: d.sex === x[0] ? 'on' : '', pick: function(){ setD('sex')(x[0]); }}; }),
+      acts: Object.keys(ACTIVITY).map(function(k){ return {label:ACTIVITY[k].n, cls: d.act === k ? 'on' : '', pick: function(){ setD('act')(k); }}; }),
+      maint: num(maintenance(dp)) + ' kcal', trainLine: line(true), restLine: line(false),
+      save: function(){ var p = self.draftProfile(); if (p.goal !== self.state.food.profile.goal) p.setOn = '3 Dec'; self.setFood({profile:p, goalOpen:false, draft:null}); },
+      close: function(){ self.setFood({goalOpen:false, draft:null}); }
+    };
   }
   foodEntry(meal, label, items, usual){ return {id:this.uid++, meal:meal, label:label, items:items, usual:!!usual}; }
   usualEntry(meal, id, list){ var u = (list || USUALS).filter(function(x){ return x.id === id; })[0]; return this.foodEntry(meal, u.n, u.items.map(function(x){ return {ex:x[0], g:x[1]}; }), true); }
@@ -918,7 +1002,7 @@ class Component extends DCLogic {
   foodVals(){
     var self = this, fs = this.state.food;
     var training = fs.train === null ? true : fs.train;
-    var T = foodTargets(fs.goal, training);
+    var pr = fs.profile, T = foodTargets(pr, training);
     var all = [];
     fs.entries.forEach(function(e){ all = all.concat(e.items); });
     var tot = macrosOf(all);
@@ -967,7 +1051,7 @@ class Component extends DCLogic {
     var week = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(function(d, i){
       var w = FOOD_WEEK[i];
       if (w) {
-        var tw = foodTargets(fs.goal, w.train), pOk = w.p >= tw.p * 0.95, fOk = w.fb >= tw.fb * 0.9;
+        var tw = foodTargets(pr, w.train), pOk = w.p >= tw.p * 0.95, fOk = w.fb >= tw.fb * 0.9;
         if (pOk) hitP++; if (fOk) hitF++; fbSum += w.fb;
         return {dow:d, pBg: pOk ? 'var(--accent)' : 'transparent', fBg: fOk ? 'var(--navy)' : 'transparent', pBd:'var(--accent)', fBd:'var(--navy)', cellBg:'var(--surface2)', fg:'var(--text)'};
       }
@@ -977,8 +1061,10 @@ class Component extends DCLogic {
     var n = FOOD_WEEK.length;
     var macros = [bar('Protein', tot.p, T.p, 'p'), bar('Carbs', tot.c, T.c, 'c'), bar('Fat', tot.f, T.f, 'f'), bar('Fibre', tot.fb, T.fb, 'fb')];
     return {
-      goals: ['gain','maintain','cut'].map(function(g){ return {label:GOALS[g].n, cls: fs.goal === g ? 'on' : '', pick: function(){ self.setFood({goal:g}); }}; }),
-      goalName: GOALS[fs.goal].n, goalWhy: GOALS[fs.goal].why,
+      goalName: GOALS[pr.goal].n, goalSetOn: pr.setOn, weightStr: pr.kg.toFixed(1) + ' kg',
+      maintStr: 'Maintenance \u2248 ' + num(maintenance(pr)) + ' kcal from your weight, height, age and activity',
+      openGoal: function(){ self.setFood({goalOpen:true, draft:{goal:pr.goal, kg:String(pr.kg), cm:String(pr.cm), age:String(pr.age), sex:pr.sex, act:pr.act}}); },
+      goalOpen: !!fs.goalOpen, sheet: fs.goalOpen ? self.goalSheet() : {goals:[], sexes:[], acts:[]},
       dayType: training ? 'Training day (Full)' : 'Rest day',
       dayWhy: training ? '+150 kcal, extra carbs for the session' : '−150 kcal, fewer carbs',
       trainCls: training ? 'on' : '', restCls: training ? '' : 'on',
@@ -1165,7 +1251,8 @@ class Component extends DCLogic {
 
     // history
     var hc = {};
-    var hist = all.map(function(s){ hc[s.split] = (hc[s.split] || 0) + 1; return {s:s, n:hc[s.split]}; }).reverse().slice(0, 10).map(function(o){ var s = o.s; return {split:s.split, n:o.n, date: fdw(s.date) + (s.est ? ' (est.)' : ''), lines: s.items.map(function(it){ var ex = EX[it.ex]; var t = intentText(it); return {name:ex.short || ex.n, desc: describe(it.sets, ex.lt), intent:t, hasIntent: !!t}; })}; });
+    var lastSets = {}, ups = all.map(function(s){ return s.items.map(function(it){ var k = upKind(lastSets[it.ex], it.sets, EX[it.ex].lt); if (it.sets.some(function(x){ return x.r; })) lastSets[it.ex] = it.sets; return k; }); });
+    var hist = all.map(function(s, i){ hc[s.split] = (hc[s.split] || 0) + 1; return {s:s, n:hc[s.split], i:i}; }).reverse().slice(0, 10).map(function(o){ var s = o.s; return {split:s.split, n:o.n, date: fdw(s.date) + (s.est ? ' (est.)' : ''), lines: s.items.map(function(it, j){ var ex = EX[it.ex], k = ups[o.i][j]; return {name:ex.short || ex.n, desc: describe(it.sets, ex.lt), upW: k === 'w', upR: k === 'r'}; })}; });
 
     // picker
     var picker = st.picker, inSession = {};
