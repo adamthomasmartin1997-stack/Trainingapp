@@ -122,3 +122,4 @@ Read `BRIEF.md` for the full product brief. This file records the decisions agre
 ## Workflow
 - Develop on branch `claude/lucid-euler-k111to`. Don't open PRs unless asked.
 - The UI prototype lives in `prototype/` for reference only. Keep other scratch work out of the repo unless asked.
+- Netlify currently serves the standalone prototype (`site/`, built by `node prototype/build-standalone.mjs`). Rebuild it whenever `prototype/app.dc.html` changes. Step 1 replaces `netlify.toml` with the Next.js app.
