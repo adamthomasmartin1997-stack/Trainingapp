@@ -1,4 +1,4 @@
-// Builds site/index.html, a standalone page of the prototype that runs in any browser.
+// Builds public/prototype.html (served at /prototype.html), a standalone page of the prototype that runs in any browser.
 // Usage: node prototype/build-standalone.mjs   (re-run after changing app.dc.html)
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -62,7 +62,7 @@ ${runtime}
 </html>
 `;
 
-const out = join(here, '..', 'site', 'index.html');
+const out = join(here, '..', 'public', 'prototype.html');
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, page);
 console.log(`wrote ${out} (${Math.round(page.length / 1024)} KB)`);

@@ -4,7 +4,7 @@ Clickable UI prototype for the training log. Reference only: the real app is bui
 
 - `app.dc.html`: the "Prototype v2 · navy & orange" screen from the design canvas. It holds the screen markup and all its logic: sample data from `notes-import-sample.txt`, the progression engine and the shorthand parser, in plain JavaScript.
 - It runs inside the Claude design canvas. Open it from the canvas artifact (private to the owner): https://claude.ai/artifact/BbUpU1tuaEMWWQ74YUrJhg
-- `site/index.html` is a standalone copy that runs in any browser, which Netlify serves (see `netlify.toml`). It is generated: after changing `app.dc.html`, run `node prototype/build-standalone.mjs` and commit both files. `standalone-runtime.js` stands in for the canvas runtime. Nothing is saved between visits: reload to reset.
+- `public/prototype.html` is a standalone copy that runs in any browser; the app serves it at `/prototype.html` without sign-in. It is generated: after changing `app.dc.html`, run `node prototype/build-standalone.mjs` and commit both files. `standalone-runtime.js` stands in for the canvas runtime. Nothing is saved between visits: reload to reset.
 
 ## Screens
 - **Today:** week strip, next session with targets and level-ups, stats tiles, food summary, coming up.

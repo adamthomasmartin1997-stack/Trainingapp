@@ -122,4 +122,7 @@ Read `BRIEF.md` for the full product brief. This file records the decisions agre
 ## Workflow
 - Develop on branch `claude/lucid-euler-k111to`. Don't open PRs unless asked.
 - The UI prototype lives in `prototype/` for reference only. Keep other scratch work out of the repo unless asked.
-- Netlify currently serves the standalone prototype (`site/`, built by `node prototype/build-standalone.mjs`). Rebuild it whenever `prototype/app.dc.html` changes. Step 1 replaces `netlify.toml` with the Next.js app.
+- The standalone prototype is `public/prototype.html` (served at `/prototype.html`, no sign-in), built by `node prototype/build-standalone.mjs`. Rebuild it whenever `prototype/app.dc.html` changes.
+- Step 1 is built (see README): Next.js 16 app shell, tokens, email-code sign-in, schema + RLS with pgTAP tests. Next.js 16 notes: middleware is now `src/proxy.ts`; read `node_modules/next/dist/docs/` before using unfamiliar APIs (AGENTS.md). Cache Components is off: data loads in the browser through supabase-js.
+- Env vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (see `.env.example`).
+- Before committing schema changes: `pnpm test:db` against the local stack, then `pnpm db:types`.
