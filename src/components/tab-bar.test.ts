@@ -8,6 +8,7 @@ describe("tab bar", () => {
   it("marks Today only on the home path", () => {
     expect(isActiveTab("/", "/")).toBe(true);
     expect(isActiveTab("/history", "/")).toBe(false);
+    expect(isActiveTab("/log", "/")).toBe(true);
   });
   it("marks a tab on its sub-pages", () => {
     expect(isActiveTab("/plans/abc", "/plans")).toBe(true);

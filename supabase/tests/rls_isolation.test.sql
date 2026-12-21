@@ -44,7 +44,7 @@ select is((select owner_id from public.workouts where id = '33333333-0000-0000-0
   'aaaaaaaa-0000-0000-0000-000000000001'::uuid, 'owner_id defaults to the signed-in user');
 select is((select pace_s_per_km from public.runs where id = '55555555-0000-0000-0000-00000000000a'),
   300, 'pace is generated from distance and duration');
-select is((select count(*)::int from public.exercises), 2, 'A sees the seeded exercise and their own');
+select is((select count(*)::int from public.exercises where owner_id is not null), 1, 'A sees their own custom exercise');
 
 select throws_ok(
   $$ insert into public.workouts (client_id, performed_on, owner_id)
@@ -67,7 +67,7 @@ select is((select count(*)::int from public.sets), 0, 'B sees none of A''s sets'
 select is((select count(*)::int from public.runs), 0, 'B sees none of A''s runs');
 select is((select count(*)::int from public.plans), 0, 'B sees none of A''s plans');
 select is((select count(*)::int from public.plan_days), 0, 'B sees none of A''s plan days');
-select is((select count(*)::int from public.exercises), 1, 'B sees the seeded exercise but not A''s');
+select is((select count(*)::int from public.exercises where owner_id is not null), 0, 'B does not see A''s custom exercise');
 select is((select count(*)::int from public.muscle_groups), 19, 'muscle groups are readable');
 
 -- Writes to A's rows affect nothing.

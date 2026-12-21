@@ -12,7 +12,9 @@ export const TABS = [
 ] as const;
 
 export function isActiveTab(pathname: string, href: string) {
-  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+  // Logging belongs to Today.
+  if (href === "/") return pathname === "/" || pathname === "/log" || pathname.startsWith("/log/");
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 export function TabBar() {

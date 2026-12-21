@@ -29,6 +29,7 @@ Sign-in emails go to the local mail catcher at http://127.0.0.1:54324 (Mailpit).
 ## Database
 - Migrations: `supabase/migrations/`. Apply locally with `pnpm db:reset`; regenerate types with `pnpm db:types` (writes `src/lib/db/database.types.ts`).
 - Every user table has `owner_id` (defaults to the signed-in user) and owner-only RLS. Seeded rows (`owner_id` null) are readable by any signed-in user. Child rows use a composite `(parent_id, owner_id)` foreign key, so they can't be attached to someone else's rows. The `anon` role has no table access.
+- The exercise library and default progression rules are seeded by a migration (so `db push` brings them to the hosted project too). `install_starter_split()` copies the Lower / Upper / Full split for the signed-in user; `save_workout(jsonb)` saves a whole session in one transaction and is safe to retry.
 - A profile row is created for each new user by a trigger. Users can change their name and units, not `plan_tier` or `entitlements`.
 
 ## Hosted setup (owner)
@@ -41,5 +42,6 @@ Sign-in emails go to the local mail catcher at http://127.0.0.1:54324 (Mailpit).
 ## Layout
 - `src/app/(app)/`: the signed-in screens (Today · History · Food · Plans · Progress).
 - `src/app/login/`: email 6-digit code sign-in.
+- `src/app/(app)/log/`: the log screen. `src/lib/training/`: pure logging helpers and the local draft. `src/lib/data/`: TanStack Query hooks. `src/parser/`: the shorthand parser.
 - `src/lib/supabase/`: browser and server clients. `src/proxy.ts` refreshes the session and redirects signed-out visitors.
 - `prototype/`: the clickable UI prototype (reference only), also served at `/prototype.html`.

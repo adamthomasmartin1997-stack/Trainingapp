@@ -392,6 +392,12 @@ isOneToOne: false
                            },
 "can_see_rule":
 { Args: { "p_id": string }; Returns: boolean
+                           },
+"install_starter_split":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"save_workout":
+{ Args: { "p": Json }; Returns: string
                            }
           }
           Enums: {
