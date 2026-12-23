@@ -2,9 +2,18 @@
 
 import Link from "next/link";
 import { Button, ErrorNote, Loading } from "@/components/ui";
-import { useActivePlan, useExercises, useInstallStarterSplit, useProfile, useWorkouts } from "@/lib/data/hooks";
+import {
+  useActivePlan,
+  useExercises,
+  useInstallStarterSplit,
+  useProfile,
+  useSuggestionContext,
+  useWorkouts,
+} from "@/lib/data/hooks";
+import { suggestionFor } from "@/lib/training/suggestions";
+import { formatTarget } from "@/lib/training/target";
 import { useDraft } from "@/lib/training/use-draft";
-import { formatSets, lastTime, nextSplitDay, todayISO, weekOf, workoutDirections } from "@/lib/training/logic";
+import { nextSplitDay, todayISO, weekOf, workoutDirections } from "@/lib/training/logic";
 import { kgTo } from "@/lib/units";
 
 export function TodayView() {
@@ -13,9 +22,10 @@ export function TodayView() {
   const exercises = useExercises();
   const profile = useProfile();
   const install = useInstallStarterSplit();
+  const ctx = useSuggestionContext();
   const { draft } = useDraft();
 
-  if (plan.isPending || workouts.isPending || exercises.isPending) return <Loading />;
+  if (plan.isPending || workouts.isPending || exercises.isPending || !ctx) return <Loading />;
   const error = plan.error ?? workouts.error ?? exercises.error;
   if (error) return <ErrorNote error={error} />;
 
@@ -34,6 +44,13 @@ export function TodayView() {
   const next = plan.data ? nextSplitDay(days, all) : null;
   const sessionNo = next ? all.filter((w) => w.plan_day_id === next.id).length + 1 : 0;
   const nextIdx = next ? days.findIndex((d) => d.id === next.id) : -1;
+  // The engine's targets for the next session; level-ups first.
+  const targets = (next?.plan_day_exercises ?? []).map((pde) => ({
+    pde,
+    s: suggestionFor(ctx, pde.exercise_id, next!.id, pde),
+  }));
+  const levelUps = targets.filter((t) => t.s?.levelUp).length;
+  const shown = [...targets].sort((a, b) => Number(Boolean(b.s?.levelUp)) - Number(Boolean(a.s?.levelUp))).slice(0, 4);
   const comingUp = nextIdx >= 0 ? [1, 2].map((k) => days[(nextIdx + k) % days.length]).filter((d) => d.id !== next?.id) : [];
 
   return (
@@ -71,19 +88,17 @@ export function TodayView() {
                 <div className="text-sm text-white/70">Session {sessionNo} · {next.plan_day_exercises.length} exercises</div>
               </div>
               <ul className="flex flex-col gap-1.5">
-                {next.plan_day_exercises.slice(0, 4).map((pde) => {
-                  const lt = lastTime(pde.exercise_id, next.id, all);
-                  const up = lt?.intents.includes("up_weight") || lt?.intents.includes("up_reps");
-                  return (
-                    <li key={pde.id} className="flex items-baseline justify-between gap-3 text-sm">
-                      <span className="font-semibold">
-                        {up && <span className="mr-1 text-peach" aria-label="you noted to go up">↑</span>}
-                        {names.get(pde.exercise_id)}
-                      </span>
-                      <span className="shrink-0 text-white/70">{lt ? formatSets(lt.sets, fmtLoad) : "new"}</span>
-                    </li>
-                  );
-                })}
+                {shown.map(({ pde, s: sug }) => (
+                  <li key={pde.id} className="flex items-baseline justify-between gap-3 text-sm">
+                    <span className="font-semibold">
+                      {sug?.levelUp && <span className="mr-1 text-peach" aria-label="level up">↑</span>}
+                      {names.get(pde.exercise_id)}
+                    </span>
+                    <span className={`shrink-0 ${sug?.levelUp ? "font-bold text-peach" : "text-white/70"}`}>
+                      {sug && sug.kind !== "start" ? formatTarget(sug, fmtLoad) : "new"}
+                    </span>
+                  </li>
+                ))}
               </ul>
               {draft ? (
                 <Link href="/log" className="display flex h-14 items-center justify-center rounded-lg bg-accent text-[22px] tracking-[0.04em]">
@@ -115,10 +130,14 @@ export function TodayView() {
         </div>
       </section>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-3 gap-2">
         <div className="card p-3">
           <div className="display text-4xl leading-none">{thisWeek.length}</div>
           <div className="label mt-1">Sessions this week</div>
+        </div>
+        <div className="card p-3">
+          <div className="display text-4xl leading-none text-accent">{levelUps}</div>
+          <div className="label mt-1">Level-ups due</div>
         </div>
         <div className="card p-3">
           <div className="display text-4xl leading-none text-up">{movedUp}</div>

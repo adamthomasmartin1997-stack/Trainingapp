@@ -11,6 +11,7 @@ import {
   useExercises,
   useProfile,
   useSaveWorkout,
+  useSuggestionContext,
   useWorkouts,
   type ActivePlan,
   type Exercise,
@@ -27,7 +28,10 @@ import {
   type SavePayload,
 } from "@/lib/training/draft";
 import { formatSets, lastTime, liftDirection, nextSplitDay, todayISO, type LastTime } from "@/lib/training/logic";
+import { suggestionFor, type SuggestionContext } from "@/lib/training/suggestions";
+import { formatTarget, rowsToDraft, targetRows } from "@/lib/training/target";
 import type { LoggedWorkout, PlanDay } from "@/lib/training/types";
+import type { Suggestion } from "@/engine";
 import { kgTo, type WeightUnit } from "@/lib/units";
 import type { Intent } from "@/parser/line";
 
@@ -41,11 +45,36 @@ const intentLabel = (i: string) => INTENTS.find((x) => x.id === i)?.label ?? i;
 const shortDate = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 
-function startDraft(plan: ActivePlan | null, day: PlanDay | null, exercises: Exercise[]): Draft {
+/** The engine's target for an exercise in this log. */
+function suggestFor(ctx: SuggestionContext, d: Pick<Draft, "planDayId" | "clientId">, e: DraftExercise): Suggestion | null {
+  return suggestionFor(
+    ctx,
+    e.exerciseId,
+    d.planDayId,
+    { target_sets: e.targetSets, rep_min: e.repMin, rep_max: e.repMax, progression_rule_id: e.planRuleId ?? null },
+    { excludeClientId: d.clientId, fallbackSets: e.sets.length },
+  );
+}
+
+/** A new exercise row, with as many set rows as the engine suggests. */
+function makeExercise(
+  ctx: SuggestionContext,
+  d: Pick<Draft, "planDayId" | "clientId">,
+  ex: Exercise,
+  target?: Parameters<typeof newDraftExercise>[1],
+): DraftExercise {
+  const e = newDraftExercise(ex, target);
+  const s = suggestFor(ctx, d, e);
+  return s && s.sets !== e.sets.length ? newDraftExercise(ex, target, s.sets) : e;
+}
+
+function startDraft(plan: ActivePlan | null, day: PlanDay | null, exercises: Exercise[], ctx: SuggestionContext): Draft {
   const byId = new Map(exercises.map((e) => [e.id, e]));
+  const clientId = crypto.randomUUID();
+  const ids = { planDayId: day?.id ?? null, clientId };
   return {
     version: 1,
-    clientId: crypto.randomUUID(),
+    clientId,
     performedOn: todayISO(),
     planDayId: day?.id ?? null,
     enrollmentId: day ? (plan?.enrollmentId ?? null) : null,
@@ -54,7 +83,7 @@ function startDraft(plan: ActivePlan | null, day: PlanDay | null, exercises: Exe
     index: 0,
     exercises: (day?.plan_day_exercises ?? []).flatMap((pde) => {
       const ex = byId.get(pde.exercise_id);
-      return ex ? [newDraftExercise(ex, pde)] : [];
+      return ex ? [makeExercise(ctx, ids, ex, pde)] : [];
     }),
   };
 }
@@ -66,6 +95,7 @@ export function LogFlow() {
   const exercises = useExercises();
   const workouts = useWorkouts();
   const profile = useProfile();
+  const ctx = useSuggestionContext();
   const save = useSaveWorkout();
   const unit: WeightUnit = profile.data?.weight_unit ?? "kg";
 
@@ -74,15 +104,15 @@ export function LogFlow() {
   const [mode, setMode] = useState<"exercise" | "finish" | "saved">("exercise");
   const [saved, setSaved] = useState<{ draft: Draft; payload: SavePayload } | null>(null);
 
-  const ready = hydrated && plan.data !== undefined && exercises.data && workouts.data;
+  const ready = hydrated && plan.data !== undefined && exercises.data && workouts.data && ctx;
 
   const begin = useCallback(
     (day: PlanDay | null) => {
-      if (!exercises.data) return;
-      setDraft(startDraft(plan.data ?? null, day, exercises.data));
+      if (!exercises.data || !ctx) return;
+      setDraft(startDraft(plan.data ?? null, day, exercises.data, ctx));
       router.replace("/log");
     },
-    [exercises.data, plan.data, router, setDraft],
+    [exercises.data, plan.data, router, setDraft, ctx],
   );
 
   // /log?day=<id> from Today's "Log this session" starts a new log, unless one is open.
@@ -103,6 +133,7 @@ export function LogFlow() {
         error={save.error}
         unit={unit}
         workouts={workouts.data!}
+        ctx={ctx}
         onRetry={() => save.mutate(saved.payload, { onSuccess: () => clearDraft(saved.draft.clientId) })}
         onDone={() => router.push("/")}
       />
@@ -121,7 +152,9 @@ export function LogFlow() {
         update={update}
         onBack={() => setMode("exercise")}
         onSave={() => {
-          const payload = draftToPayload(draft, unit);
+          // Keep what the engine suggested, so overrides can be worked out later.
+          const snapshots = new Map(draft.exercises.map((e) => [e.key, suggestFor(ctx, draft, e)]));
+          const payload = draftToPayload(draft, unit, snapshots);
           setSaved({ draft, payload });
           setMode("saved");
           save.mutate(payload, { onSuccess: () => clearDraft(draft.clientId) });
@@ -137,6 +170,7 @@ export function LogFlow() {
       unit={unit}
       library={exercises.data!}
       workouts={workouts.data!}
+      ctx={ctx}
       onFinish={() => setMode("finish")}
       onDiscard={() => clearDraft()}
     />
@@ -199,6 +233,7 @@ function ExerciseScreen({
   unit,
   library,
   workouts,
+  ctx,
   onFinish,
   onDiscard,
 }: {
@@ -207,6 +242,7 @@ function ExerciseScreen({
   unit: WeightUnit;
   library: Exercise[];
   workouts: LoggedWorkout[];
+  ctx: SuggestionContext;
   onFinish: () => void;
   onDiscard: () => void;
 }) {
@@ -220,11 +256,15 @@ function ExerciseScreen({
   const go = (i: number) => update((d) => ({ ...d, index: i }));
 
   const addExercise = (e: Exercise) => {
-    update((d) => ({ ...d, exercises: [...d.exercises, newDraftExercise(e)], index: d.exercises.length }));
+    update((d) => ({ ...d, exercises: [...d.exercises, makeExercise(ctx, d, e)], index: d.exercises.length }));
     setSheet(null);
   };
   const swapExercise = (e: Exercise) => {
-    setEx((old) => ({ ...newDraftExercise(e, { target_sets: old.targetSets, rep_min: old.repMin, rep_max: old.repMax }), key: old.key }));
+    // A swapped-in exercise keeps the slot's sets and rep range, but not its rule.
+    setEx((old) => ({
+      ...makeExercise(ctx, draft, e, { target_sets: old.targetSets, rep_min: old.repMin, rep_max: old.repMax }),
+      key: old.key,
+    }));
     setSheet(null);
   };
   const removeExercise = () =>
@@ -303,8 +343,16 @@ function ExerciseScreen({
   const showLoad = ex.measure === "weight_reps" && ex.loadType !== "bodyweight";
   const showReps = ex.measure !== "time";
   const showSecs = ex.measure === "time";
-  const placeholder = (i: number) => (last ? (last.sets[i] ?? last.sets[last.sets.length - 1]) : undefined);
-  const fmtLoad = (kg: number) => `${Number(kgTo(kg, unit).toFixed(1))}${unit}`;
+  const suggestion = suggestFor(ctx, draft, ex);
+  const rows = suggestion && suggestion.kind !== "start" ? targetRows(suggestion) : [];
+  // Placeholders show the target; with no target yet, last time's numbers.
+  const placeholder = (i: number) => {
+    const r = rows[i] ?? rows[rows.length - 1];
+    if (r) return { load_kg: r.load, reps: r.reps, duration_s: r.duration_s };
+    return last ? (last.sets[i] ?? last.sets[last.sets.length - 1]) : undefined;
+  };
+  const show = (kg: number) => String(Number(kgTo(kg, unit).toFixed(1)));
+  const fmtLoad = (kg: number) => `${show(kg)}${unit}`;
   const target =
     ex.repMin && ex.repMax
       ? `${ex.targetSets ?? ex.sets.length} × ${ex.repMin === ex.repMax ? ex.repMin : `${ex.repMin}–${ex.repMax}`}`
@@ -327,6 +375,7 @@ function ExerciseScreen({
       </div>
 
       <LastTimeCard last={last} fmtLoad={fmtLoad} />
+      {suggestion && <TargetCard suggestion={suggestion} fmtLoad={fmtLoad} />}
 
       {!ex.skipped && (
         <>
@@ -391,6 +440,9 @@ function ExerciseScreen({
               <Button onClick={() => setEx((x) => ({ ...x, sets: [...x.sets, { ...(x.sets[x.sets.length - 1] ?? emptySet()) }] }))}>
                 + Add set
               </Button>
+              {rows.length > 0 && suggestion && (
+                <Button onClick={() => setEx((x) => ({ ...x, sets: rowsToDraft(suggestion, show) }))}>Use target</Button>
+              )}
               {last && (
                 <Button
                   variant="ghost"
@@ -486,6 +538,21 @@ function ShorthandInput({ value, onApply }: { value: string; onApply: (text: str
           if (e.key === "Enter") (e.target as HTMLInputElement).blur();
         }}
       />
+    </div>
+  );
+}
+
+function TargetCard({ suggestion, fmtLoad }: { suggestion: Suggestion; fmtLoad: (kg: number) => string }) {
+  const start = suggestion.kind === "start";
+  return (
+    <div className={`rounded-[10px] border-2 p-3 ${suggestion.levelUp ? "border-accent" : "border-line"}`}>
+      <div className="flex items-center justify-between gap-2">
+        <div className="label">Target today</div>
+        {suggestion.levelUp && <Chip tone="up">↑ Level up</Chip>}
+        {suggestion.kind === "deload" && <Chip tone="navy">Deload</Chip>}
+      </div>
+      {!start && <div className="display mt-0.5 text-[30px] leading-tight">{formatTarget(suggestion, fmtLoad)}</div>}
+      <p className={`text-sm ${start ? "mt-1 text-text" : "text-muted"}`}>{suggestion.why}</p>
     </div>
   );
 }
@@ -586,6 +653,7 @@ function SavedSummary({
   error,
   unit,
   workouts,
+  ctx,
   onRetry,
   onDone,
 }: {
@@ -594,6 +662,7 @@ function SavedSummary({
   error: unknown;
   unit: WeightUnit;
   workouts: LoggedWorkout[];
+  ctx: SuggestionContext;
   onRetry: () => void;
   onDone: () => void;
 }) {
@@ -632,13 +701,29 @@ function SavedSummary({
                 {dir && <UpArrow kind={dir} />}
               </div>
               <div className="text-sm text-muted">{formatSets(sets, fmtLoad)}</div>
-              {e.next_session_intent.length > 0 && (
-                <div className="mt-1 flex flex-wrap gap-1.5">
-                  {e.next_session_intent.map((i) => (
-                    <Chip key={i} tone="up">Next time: {intentLabel(i).toLowerCase()}</Chip>
-                  ))}
-                </div>
-              )}
+              {(() => {
+                // Next time: the engine, with this session as the newest history.
+                const de = draft.exercises.find((x) => x.exerciseId === e.exercise_id);
+                const next = suggestionFor(
+                  ctx,
+                  e.exercise_id,
+                  draft.planDayId,
+                  de ? { target_sets: de.targetSets, rep_min: de.repMin, rep_max: de.repMax, progression_rule_id: de.planRuleId ?? null } : null,
+                  {
+                    excludeClientId: draft.clientId,
+                    fallbackSets: e.sets.length,
+                    extraHistory: { performed_on: draft.performedOn, sets, intents: e.next_session_intent, intentNote: e.intent_note },
+                  },
+                );
+                if (!next) return null;
+                return (
+                  <div className="mt-1.5 rounded-md bg-soft px-2 py-1.5 text-xs">
+                    <span className="font-bold">Next time: {formatTarget(next, fmtLoad)}</span>
+                    {next.levelUp && <span className="ml-1 font-bold text-accent">↑</span>}
+                    <span className="block text-muted">{next.why}</span>
+                  </div>
+                );
+              })()}
             </li>
           );
         })}

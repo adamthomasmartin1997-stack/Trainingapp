@@ -7,7 +7,9 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'a@example.test', '{}'),
   ('bbbbbbbb-0000-0000-0000-000000000002', 'b@example.test', '{"display_name":"Bee"}');
 
-select is((select count(*)::int from public.profiles), 2, 'trigger creates a profile per user');
+select is((select count(*)::int from public.profiles
+           where id in ('aaaaaaaa-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000002')),
+  2, 'trigger creates a profile per user');
 select is((select display_name from public.profiles where id = 'bbbbbbbb-0000-0000-0000-000000000002'),
   'Bee', 'display_name comes from sign-up metadata');
 

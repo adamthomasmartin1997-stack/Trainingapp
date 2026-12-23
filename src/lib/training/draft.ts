@@ -14,6 +14,8 @@ export type DraftExercise = {
   targetSets: number | null;
   repMin: number | null;
   repMax: number | null;
+  /** The plan's progression rule for this exercise (null = the user's setting or the default). */
+  planRuleId?: string | null;
   sets: DraftSet[];
   shorthand: string;
   intents: Intent[];
@@ -39,13 +41,16 @@ export const emptySet = (): DraftSet => ({ load: "", reps: "", secs: "" });
 
 export function newDraftExercise(
   ex: { id: string; name: string; measure: DraftExercise["measure"]; load_type: string },
-  target: { target_sets: number | null; rep_min: number | null; rep_max: number | null } = {
-    target_sets: 3,
-    rep_min: null,
-    rep_max: null,
-  },
+  target: {
+    target_sets: number | null;
+    rep_min: number | null;
+    rep_max: number | null;
+    progression_rule_id?: string | null;
+  } = { target_sets: 3, rep_min: null, rep_max: null },
+  /** Rows to start with (the engine's suggested set count). */
+  rows?: number,
 ): DraftExercise {
-  const n = Math.max(1, target.target_sets ?? 3);
+  const n = Math.max(1, rows ?? target.target_sets ?? 3);
   return {
     key: crypto.randomUUID(),
     exerciseId: ex.id,
@@ -55,6 +60,7 @@ export function newDraftExercise(
     targetSets: target.target_sets,
     repMin: target.rep_min,
     repMax: target.rep_max,
+    planRuleId: target.progression_rule_id ?? null,
     sets: Array.from({ length: n }, emptySet),
     shorthand: "",
     intents: [],
@@ -116,6 +122,7 @@ export const savePayloadSchema = z.object({
       raw_text: z.string(),
       next_session_intent: z.array(z.enum(["up_weight", "up_reps", "add_set"])),
       intent_note: z.string().nullable(),
+      suggestion_snapshot: z.record(z.string(), z.unknown()).nullable(),
       sets: z.array(
         z.object({
           set_index: z.number().int().min(0),
@@ -130,8 +137,12 @@ export const savePayloadSchema = z.object({
 });
 export type SavePayload = z.infer<typeof savePayloadSchema>;
 
-/** Turns the draft into the save_workout payload: kg, filled sets only, positions in order. */
-export function draftToPayload(d: Draft, unit: WeightUnit): SavePayload {
+/**
+ * Turns the draft into the save_workout payload: kg, filled sets only, positions in order.
+ * `snapshots` holds what the engine suggested for each exercise (by draft key), so
+ * overrides can be worked out later by comparing it with what was logged.
+ */
+export function draftToPayload(d: Draft, unit: WeightUnit, snapshots?: Map<string, object | null>): SavePayload {
   return savePayloadSchema.parse({
     client_id: d.clientId,
     performed_on: d.performedOn,
@@ -150,6 +161,7 @@ export function draftToPayload(d: Draft, unit: WeightUnit): SavePayload {
         raw_text: e.shorthand.trim(),
         next_session_intent: e.intents,
         intent_note: e.intentNote,
+        suggestion_snapshot: (snapshots?.get(e.key) as Record<string, unknown> | undefined) ?? null,
         sets: filled.map((s, set_index) => {
           const load = n(s.load);
           const reps = n(s.reps);

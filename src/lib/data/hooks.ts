@@ -1,6 +1,11 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
+import type { StoredRule } from "@/engine";
+import type { Json } from "@/lib/db/database.types";
+import type { SuggestionContext } from "@/lib/training/suggestions";
+import { kgTo } from "@/lib/units";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { SavePayload } from "@/lib/training/draft";
 import type { LoggedWorkout, PlanDay } from "@/lib/training/types";
@@ -32,6 +37,8 @@ export const keys = {
   plan: ["active_plan"] as const,
   workouts: ["workouts"] as const,
   profile: ["profile"] as const,
+  rules: ["progression_rules"] as const,
+  settings: ["user_exercise_settings"] as const,
 };
 
 export function useProfile() {
@@ -144,7 +151,7 @@ export function useSaveWorkout() {
   return useMutation({
     // Retries are safe: the server keys the workout on client_id.
     retry: 3,
-    mutationFn: async (payload: SavePayload) => check(await db().rpc("save_workout", { p: payload })),
+    mutationFn: async (payload: SavePayload) => check(await db().rpc("save_workout", { p: payload as unknown as Json })),
     onSettled: () => qc.invalidateQueries({ queryKey: keys.workouts }),
   });
 }
@@ -205,4 +212,44 @@ export function useCreateExercise() {
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.exercises }),
   });
+}
+
+export function useRules() {
+  return useQuery({
+    queryKey: keys.rules,
+    staleTime: 5 * 60_000,
+    queryFn: async () =>
+      check(await db().from("progression_rules").select("id, name, rule_type, params, stall")).map((r) => ({
+        ...r,
+        rule_type: r.rule_type as StoredRule["rule_type"],
+      })),
+  });
+}
+
+export function useExerciseSettings() {
+  return useQuery({
+    queryKey: keys.settings,
+    queryFn: async () =>
+      check(await db().from("user_exercise_settings").select("exercise_id, progression_rule_id, rep_min, rep_max, increment_kg")),
+  });
+}
+
+/** Everything the progression engine needs, or null while loading. */
+export function useSuggestionContext(): SuggestionContext | null {
+  const exercises = useExercises();
+  const rules = useRules();
+  const settings = useExerciseSettings();
+  const workouts = useWorkouts();
+  const profile = useProfile();
+  return useMemo(() => {
+    if (!exercises.data || !rules.data || !settings.data || !workouts.data) return null;
+    const unit = profile.data?.weight_unit ?? "kg";
+    return {
+      exercises: new Map(exercises.data.map((e) => [e.id, e])),
+      rules: new Map(rules.data.map((r) => [r.id, r])),
+      settings: new Map(settings.data.map((x) => [x.exercise_id, x])),
+      workouts: workouts.data,
+      fmt: (kg: number) => `${Number(kgTo(kg, unit).toFixed(1))} ${unit}`,
+    };
+  }, [exercises.data, rules.data, settings.data, workouts.data, profile.data]);
 }
