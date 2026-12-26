@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Button, Chip, ErrorNote, Loading } from "@/components/ui";
 import { useActivePlan, useExercises, useInstallStarterSplit } from "@/lib/data/hooks";
+import { BackupCard } from "./backup-card";
 
 export function PlansView() {
   const plan = useActivePlan();
@@ -62,6 +63,7 @@ export function PlansView() {
         </div>
         <span className="text-xl text-muted">→</span>
       </Link>
+      <BackupCard />
     </div>
   );
 }

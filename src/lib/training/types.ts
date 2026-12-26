@@ -17,6 +17,7 @@ export type LoggedExercise = {
   intent_note: string | null;
   notes: string | null;
   raw_text: string | null;
+  suggestion_snapshot?: Record<string, unknown> | null;
   sets: LoggedSet[];
 };
 

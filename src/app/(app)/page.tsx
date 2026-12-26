@@ -1,5 +1,4 @@
 import { ScreenHeader } from "@/components/screen";
-import { SignOutButton } from "./sign-out-button";
 import { TodayView } from "./today-view";
 
 export default function TodayPage() {
@@ -9,7 +8,7 @@ export default function TodayPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <ScreenHeader label={month} title={day} aside={<SignOutButton />} />
+      <ScreenHeader label={month} title={day} />
       <TodayView />
     </div>
   );

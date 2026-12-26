@@ -1,6 +1,5 @@
 # Next.js app. Netlify detects Next.js and adds its runtime automatically.
-# Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in
-# Site configuration → Environment variables before the first deploy.
+# No environment variables needed: data is stored on the device.
 [build]
   command = "pnpm build"
   publish = ".next"

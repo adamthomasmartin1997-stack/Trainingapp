@@ -1,14 +1,8 @@
-import { redirect } from "next/navigation";
 import { TabBar } from "@/components/tab-bar";
-import { getCurrentUser } from "@/lib/supabase/server";
 import { Providers } from "./providers";
 
-// Every screen in here needs a signed-in user. The proxy redirects early; this is
-// the real check on the server.
-export default async function AppLayout({ children }: LayoutProps<"/">) {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
-
+// Everything is stored on this device, so there's no sign-in.
+export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <Providers>
       <div className="mx-auto flex h-dvh max-w-[480px] flex-col bg-surface">
